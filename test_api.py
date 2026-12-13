@@ -266,3 +266,15 @@ class API(unittest.TestCase):
                 sorted(pool.map(attempt, [self.user, self.admin])), [201, 409]
             )
         self.assertEqual(self.seats(), 3)
+
+    def test_legacy_receipt_and_invalid_selection(self):
+        self.add()
+        self.book(2)
+        with database(self.path) as db:
+            db.execute("DROP TABLE passes")
+        self.c = TestClient(create_app(self.path))
+        self.assertEqual(self.request("GET", "/events/1/seats")["taken"], [1, 2])
+        self.request("POST", "/events/1/book", dict(tickets=2, seat_ids=[3, 3]), 422)
+        self.assertEqual(self.seats(), 2)
+        self.cancel()
+        self.assertEqual(self.seats(), 4)

@@ -163,3 +163,11 @@ All 11 backend tests passed, including two simultaneous cancellation attempts. T
 ChatGPT (OpenAI Codex)
 
 The full Chromium run passed, including saved events, calendar download, admin edits, and the mobile width check. I’ll package the repository and verify that the Git bundle can be cloned with its commit history intact.
+
+User
+
+how can i now run this and see in VS Code and chrome in localhost also how can i push this whole project on github as i have unzip the Encore.zip and open this file in my vs code but how there is 2 more file Encore.bundle and test-report.txt so how can i run these whole project as do i need to add these 2 files in Encore unzip files.
+
+User
+
+i want to integrate a mapbox map into this project so that it will show the live  3d map and location of the place and also insert the 3d view of the venue so that user can book their ticket by seeing the live seats of the venue in the 3d view the seat booking is same like the bookmyshow system so that when 1 ticket book then it will not rebook from the same venue also when user cancel their booking then only that ticket will be booked. also the events will show the worldwide so for example a user select kolkata then the event will show also the same user if want to see the newyork event then they see that also different tickets have diffrent refrence number as well as different qr code. also add a save event or ticket option so that user can save that event and then user can see from the save my ticket option also add 3d animation and design in the projects. so this is my mapbox token [REDACTED] so now integrate it.

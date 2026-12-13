@@ -1,33 +1,30 @@
-Encore verification • 13 December 2026
-Python 3.12.16
-v24.24.0
-Chromium 158.0.8127.0
-Local run using Chromium from @sparticuz/chromium. CI has not been run remotely.
-API statement coverage scope: app.py and models.py only
+Encore 3D • 13 December 2026 • Python 3.12
+
 test_catalog (test_api.API.test_catalog) ... ok
 test_code_and_inventory (test_api.API.test_code_and_inventory) ... ok
 test_last_seat (test_api.API.test_last_seat) ... ok
+test_legacy_receipt_and_invalid_selection (test_api.API.test_legacy_receipt_and_invalid_selection) ... ok
 test_lifecycle (test_api.API.test_lifecycle) ... ok
 test_login_and_persistence (test_api.API.test_login_and_persistence) ... ok
 test_missing_records_and_revoked_session (test_api.API.test_missing_records_and_revoked_session) ... ok
 test_protected (test_api.API.test_protected) ... ok
+test_race_same_seat (test_api.API.test_race_same_seat) ... ok
 test_replay (test_api.API.test_replay) ... ok
+test_reserved_seats (test_api.API.test_reserved_seats) ... ok
 test_simultaneous_cancellation (test_api.API.test_simultaneous_cancellation) ... ok
 test_started (test_api.API.test_started) ... ok
 test_strict_quantity (test_api.API.test_strict_quantity) ... ok
 
 ----------------------------------------------------------------------
-Ran 11 tests in 12.906s
+Ran 14 tests in 7.144s
 
 OK
-Name        Stmts   Miss  Cover   Missing
------------------------------------------
-app.py        166      0   100%
-models.py      38      0   100%
------------------------------------------
-TOTAL         204      0   100%
-
-✓ built in 9.19s
+Name         Stmts   Miss  Cover   Missing
+------------------------------------------
+app.py         187      2    99%   189, 265
+models.py       42      0   100%
+seating.py      34      0   100%
+------------------------------------------
+TOTAL          263      2    99%
 PASS Chromium: register, search, purchase, cancel, login, admin CRUD, seats, mobile width
-Also checked saved-event filtering and the downloaded calendar summary.
-Starlette emitted a deprecation warning for the httpx TestClient adapter.
+City selection, seat selection, distinct pass display and ticket bookmarks passed. Production build passed. Mapbox tile rendering unavailable in the test environment.

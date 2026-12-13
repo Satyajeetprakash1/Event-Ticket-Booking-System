@@ -1,3 +1,4 @@
+import { Venue } from "./Venue";
 import React, { useEffect, useRef, useState } from "react";
 import { Ticket, X, Minus, Plus } from "lucide-react";
 export const money = (value) =>
@@ -119,13 +120,17 @@ const fields = [
   ["code", "Event code"],
   ["category", "Category"],
   ["venue", "Venue"],
+  ["city", "City"],
+  ["latitude", "Latitude", "number"],
+  ["longitude", "Longitude", "number"],
   ["starts_at", "Starts", "datetime-local"],
   ["price", "Price", "number"],
   ["seats", "Available seats", "number"],
 ];
-export function Action({ modal, close, save, error, busy }) {
+export function Action({ api, modal, close, save, error, busy }) {
   const ref = useRef();
-  const [tickets, set] = useState(1);
+  const [selected, choose] = useState([]);
+  const tickets = selected.length;
   const { action, event: e } = modal;
   useEffect(() => {
     ref.current.showModal();
@@ -149,6 +154,7 @@ export function Action({ modal, close, save, error, busy }) {
       : (e[k] ?? "");
   return (
     <dialog
+      className={buying ? "booking" : ""}
       ref={ref}
       onCancel={(ev) => {
         ev.preventDefault();
@@ -173,7 +179,7 @@ export function Action({ modal, close, save, error, busy }) {
             if (data.price) data.price = Number(data.price);
           }
           if (data.seats) data.seats = Number(data.seats);
-          save(buying ? { tickets } : data);
+          save(buying ? { tickets, seat_ids: selected } : data);
         }}
       >
         {editing ? (
@@ -189,8 +195,22 @@ export function Action({ modal, close, save, error, busy }) {
                   required
                   defaultValue={initial(k)}
                   type={type}
-                  min={type === "number" ? 0 : undefined}
-                  step={k === "price" ? 0.01 : undefined}
+                  min={
+                    k === "latitude"
+                      ? -90
+                      : k === "longitude"
+                        ? -180
+                        : type === "number"
+                          ? 0
+                          : undefined
+                  }
+                  step={
+                    ["latitude", "longitude"].includes(k)
+                      ? "any"
+                      : k === "price"
+                        ? 0.01
+                        : undefined
+                  }
                 />
               </label>
             ))}
@@ -203,26 +223,12 @@ export function Action({ modal, close, save, error, busy }) {
             </p>
             {buying ? (
               <>
-                <div className="flex items-center justify-between my-6">
-                  Tickets
-                  <button
-                    type="button"
-                    aria-label="Decrease tickets"
-                    disabled={tickets <= 1}
-                    onClick={() => set(tickets - 1)}
-                  >
-                    <Minus />
-                  </button>
-                  {tickets}
-                  <button
-                    type="button"
-                    aria-label="Increase tickets"
-                    disabled={tickets >= e.seats}
-                    onClick={() => set(tickets + 1)}
-                  >
-                    <Plus />
-                  </button>
-                </div>
+                <Venue
+                  event={e}
+                  selected={selected}
+                  choose={choose}
+                  api={api}
+                />
                 <h3>
                   Total {money(Math.round(tickets * e.price * 100) / 100)}
                 </h3>
@@ -238,7 +244,10 @@ export function Action({ modal, close, save, error, busy }) {
           </>
         )}
         <p role="alert">{error}</p>
-        <button className="primary w-full mt-4" disabled={busy}>
+        <button
+          className="primary w-full mt-4"
+          disabled={busy || (buying && !tickets)}
+        >
           {editing
             ? "Save event"
             : buying

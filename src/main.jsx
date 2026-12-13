@@ -1,3 +1,4 @@
+import { Passes } from "./Venue";
 import React, { useState, useEffect } from "react";
 import { createRoot } from "react-dom/client";
 import {
@@ -66,7 +67,7 @@ function calendar(b) {
     </a>
   );
 }
-function Card({ e, admin, open, saved, toggle }) {
+function Card({ wallet, togglePass, e, admin, open, saved, toggle }) {
   const started = Date.parse(e.starts_at) <= Date.now();
   const ticket = !!e.status;
   return (
@@ -108,6 +109,7 @@ function Card({ e, admin, open, saved, toggle }) {
               #{e.id} · {e.tickets} ticket{e.tickets === 1 ? "" : "s"} ·{" "}
               {money(e.total)}
             </p>
+            <Passes event={e} saved={wallet} toggle={togglePass} />
             {e.status === "confirmed" && !started && (
               <footer>
                 {calendar(e)}
@@ -164,7 +166,28 @@ function App() {
     [version, reload] = useState(0);
   const [saved, star] = useState([]);
   const key = "saved-" + user?.email;
-  const mine = tab === "My bookings";
+  const only = tab === "Saved tickets";
+  const mine = tab === "My bookings" || only;
+  const [ids, setIds] = useState([]);
+  const [cities, setCities] = useState([]);
+  useEffect(() => {
+    setIds(JSON.parse(localStorage.getItem(key + "-passes") || "[]"));
+    if (user)
+      api("/events")
+        .then((rows) =>
+          setCities(
+            [...new Set(rows.map((r) => r.city).filter(Boolean))].sort(),
+          ),
+        )
+        .catch((e) => fail(e.message));
+  }, [key, version, user]);
+  function togglePass(ref) {
+    const next = ids.includes(ref)
+      ? ids.filter((x) => x !== ref)
+      : [...ids, ref];
+    localStorage.setItem(key + "-passes", JSON.stringify(next));
+    setIds(next);
+  }
   useEffect(() => {
     star(JSON.parse(localStorage.getItem(key) || "[]"));
   }, [key]);
@@ -265,14 +288,18 @@ function App() {
       />
     );
   }
-  const visible = items?.filter((e) => tab !== "Saved" || saved.includes(e.id));
+  const visible = items?.filter((e) =>
+    only
+      ? e.passes?.some((p) => ids.includes(p.reference))
+      : tab !== "Saved" || saved.includes(e.id),
+  );
   return (
     <>
       <header>
         <div className="wrap flex items-center justify-between">
           <Logo />
           <nav className="flex">
-            {["Discover", "Saved", "My bookings"].map((t) => (
+            {["Discover", "Saved", "My bookings", "Saved tickets"].map((t) => (
               <button
                 key={t}
                 className={tab === t ? "active" : ""}
@@ -317,6 +344,17 @@ function App() {
         </div>
         {!mine && (
           <>
+            <select
+              className="city"
+              aria-label="City"
+              value={filters.city || ""}
+              onChange={(e) => set({ ...filters, city: e.target.value })}
+            >
+              <option value="">Worldwide</option>
+              {cities.map((c) => (
+                <option key={c}>{c}</option>
+              ))}
+            </select>
             <div className="flex gap-3 mb-4">
               <div className="relative grow">
                 <Search className="absolute top-4 left-4" size={19} />
@@ -374,6 +412,8 @@ function App() {
         <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
           {visible?.map((e) => (
             <Card
+              wallet={{ only, ids }}
+              togglePass={togglePass}
               key={e.id}
               e={e}
               admin={user.admin}
@@ -410,6 +450,7 @@ function App() {
       </main>
       {modal && (
         <Action
+          api={api}
           modal={modal}
           error={error}
           busy={busy}

@@ -22,7 +22,9 @@ def run(url, path):
             p.get_by_role("button", name=label, exact=True).first.click()
 
         def fill(label, value):
-            p.get_by_label(label, exact=True).fill(value)
+            (p.locator("dialog") if p.locator("dialog").count() else p).get_by_label(
+                label, exact=True
+            ).fill(value)
 
         def credentials():
             fill("Email", "demo@example.org")
@@ -39,6 +41,10 @@ def run(url, path):
         click("Create account")
         expect(p.locator("article")).to_have_count(10)
         shot("discover")
+        p.get_by_label("City", exact=True).select_option(label="New York")
+        expect(p.locator("article")).to_have_count(1)
+        p.get_by_label("City", exact=True).select_option(label="Kolkata")
+        expect(p.locator("article")).to_have_count(6)
         click("Save Orbit Festival to favourites")
         click("Saved")
         expect(p.locator("article")).to_have_count(1)
@@ -47,8 +53,20 @@ def run(url, path):
         fill("Search events", "orbit")
         expect(p.locator("article")).to_have_count(1)
         click("Book")
+        click("Venue map")
+        expect(p.locator(".map")).to_be_visible()
+        if "--check-map" in sys.argv:
+            p.wait_for_timeout(6000)
+            print(
+                "Map status",
+                p.locator(".booking [role=status]").first.inner_text(),
+                flush=True,
+            )
+        click("3D seats")
         click("Seat A1")
         click("Seat A2")
+        p.wait_for_timeout(450)
+        shot("seating")
         click("Confirm booking")
         expect(p.get_by_text("Confirmed", exact=True)).to_be_visible()
         expect(p.locator(".pass svg")).to_have_count(2)
@@ -73,6 +91,9 @@ def run(url, path):
             ("Event name", "Opening night"),
             ("Event code", "ABC"),
             ("Venue", "Studio"),
+            ("City", "London"),
+            ("Latitude", "51.5"),
+            ("Longitude", "-0.2"),
             ("Category", "Drama"),
             ("Starts", "2034-01-01T19:00"),
             ("Price", "20"),

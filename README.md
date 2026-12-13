@@ -1,15 +1,25 @@
 # Encore · Event ticket booking
 
-Encore is a React single-page ticket desk for local events. Discover a show, save it, book seats and export a calendar entry. Organizers can create events, update details, add inventory and remove events without booking history. Six optional Kolkata fixtures include a sold-out show.
+Encore is a React single-page ticket desk for local events. Discover a show, save it, book seats and export a calendar entry. Organizers can create events, update details, add inventory and remove events without booking history. Ten sample events span Kolkata, New York, London, Tokyo and Sydney. Worldwide lists all upcoming events in this database. Organizers can add other cities. Prices remain in INR.
 
 ![Discover upcoming events](docs/discover.png)
+
+## Venue explorer
+
+![Selecting individual seats](docs/seating.png)
+
+Select a city, choose **Book**, then use **Venue map** to see the venue with Mapbox Standard. Drag to pan, zoom in and use right-drag to tilt or rotate. A WebGL-capable browser, internet access, and an authorized public token are needed. The local ZIP includes a Git-ignored `.env.local`. For a bundle clone, create this file beside package.json before building and set `VITE_MAPBOX_TOKEN=your_public_token`. Restart Vite or rebuild after changing it. Browser builds expose public tokens to visitors. Keep secret tokens out of this file.
+
+Use **3D seats** to rotate the illustrated auditorium or **Top view** for a flat plan. Sample pins are approximate. The consistent ten-seat rows are a simulation, independent of actual venue floor plans. Inventory comes from Encore and refreshes every 2.5 seconds in the picker. Each performance has its own inventory. A seat is secured when the server confirms the booking. A conflict rejects the entire request. Cancelling a booking releases its seats together. Existing quantity-only bookings get assigned numbers on first startup. Back up an existing database before upgrading and rerun the seed command to add new examples.
+
+The booking API accepts `{"tickets":2,"seat_ids":[1,2]}` (A1 and A2) or assigns available seats for a quantity-only request. GET `/api/events/{id}/seats` returns capacity and occupied seat numbers. Search accepts a city parameter. The QR payload encodes an opaque ticket reference. Gate validation and external ticket sales feeds are outside this demo. **Save ticket** bookmarks a pass on this browser under **Saved tickets**. Cancelled passes hide the QR.
 
 ## Run locally
 
 Use Python 3.12, Node.js 24 with npm, and Git. SQLite comes with Python. If starting with the bundle, run the following in the directory containing it.
 
 ```sh
-git clone Encore.bundle encore
+git clone Encore-3D.bundle encore
 cd encore
 ```
 
@@ -85,7 +95,7 @@ Dates in search use inclusive UTC calendar days (YYYY-MM-DD). The UI displays lo
 See the [test report](docs/test-report.txt). Tests create temporary on-disk databases. The browser test launches its own server on a free local port. Run the following after building the frontend.
 
 ```sh
-python -m coverage run --source=app,models -m unittest -v
+python -m coverage run --source=app,models,seating -m unittest -v
 python -m coverage report -m
 python -m pip install -r requirements-browser.txt
 python -m playwright install chromium
@@ -108,6 +118,6 @@ This is a local assessment application. Booking records a price without processi
 
 OpenAI Codex in ChatGPT was used throughout this session. The requester supplied the assessment and asked for additional features. Codex chose the architecture, wrote the test cases and implementation, ran the commands, inspected failures, made commits, generated screenshots from the running application and drafted the documentation. The work involved substantial AI authorship. There is no measured percentage or claim of independent manual implementation.
 
-The workflow benefited most from turning rules into executable examples before adding routes. In particular, racing two connections exposed what the transaction boundary had to protect. Browser automation brought another lesson. A successful production build could not establish that an organizer could submit a form. The first browser run encountered an ambiguous accessible label, which prompted a more specific label and another run. Coverage also has limits. Executing every statement in two Python modules does not validate every combination of input, every browser or production readiness.
+The workflow benefited most from turning rules into executable examples before adding routes. In particular, racing two connections exposed what the transaction boundary had to protect. Browser automation brought another lesson. A successful production build could not establish that an organizer could submit a form. The first browser run encountered an ambiguous accessible label, which prompted a more specific label and another run. Coverage also has limits. Executing most statements in three Python modules does not validate every combination of input, every browser or production readiness.
 
 The local Git author is a project identity. AI-assisted commits carry an OpenAI Codex co-author trailer. The file in `prompts/` is a manual copy of the visible exchange available during packaging. It is not a native export and cannot contain the subsequent delivery message. Before submitting, include the complete unedited conversation export or its share link in that folder and add any later AI sessions. Review the implementation and add your own reflection on what you verified and changed.
