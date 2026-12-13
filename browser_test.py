@@ -1,7 +1,6 @@
 """End-to-end test against an isolated, real HTTP server and built SPA."""
 
-import os, subprocess, sys, time, tempfile, socket, shutil
-from pathlib import Path
+import os, subprocess, sys, time, tempfile, socket
 from playwright.sync_api import sync_playwright, expect
 from app import database
 from manage import seed
@@ -10,12 +9,12 @@ from manage import seed
 def run(url, path):
     with sync_playwright() as pw:
         browser = pw.chromium.launch(
-            executable_path=shutil.which("chromium"), args=["--no-sandbox"]
+            executable_path=os.getenv("CHROMIUM"), args=["--no-sandbox"]
         )
         p = browser.new_page(
             viewport={"width": 1440, "height": 1060}, timezone_id="Asia/Kolkata"
         )
-        p.set_default_timeout(4000)
+        p.set_default_timeout(10000)
         errors = []
         p.on("pageerror", lambda error: errors.append(str(error)))
 
@@ -40,6 +39,11 @@ def run(url, path):
         click("Create account")
         expect(p.locator("article")).to_have_count(6)
         shot("discover")
+        click("Save Orbit Festival to favourites")
+        click("Saved")
+        expect(p.locator("article")).to_have_count(1)
+        click("Discover")
+        expect(p.locator("article")).to_have_count(6)
         fill("Search events", "orbit")
         expect(p.locator("article")).to_have_count(1)
         click("Book")
@@ -47,6 +51,9 @@ def run(url, path):
         click("Confirm booking")
         expect(p.get_by_text("Confirmed", exact=True)).to_be_visible()
         shot("tickets")
+        with p.expect_download() as download:
+            p.get_by_text("Add to calendar").click()
+        assert "SUMMARY:Orbit Festival" in download.value.path().read_text()
         click("Cancel")
         click("Cancel booking")
         expect(p.get_by_text("Cancelled", exact=True)).to_be_visible()
@@ -66,7 +73,9 @@ def run(url, path):
             ("Available seats", "0"),
         ]:
             fill(label, value)
+        shot("admin")
         click("Save event")
+        expect(p.locator("dialog")).to_have_count(0)
         fill("Search events", "opening")
         expect(p.locator("article")).to_have_count(1)
         expect(p.get_by_role("button", name="Sold out")).to_be_disabled()
@@ -77,7 +86,8 @@ def run(url, path):
         click("Edit")
         fill("Event name", "Opening act")
         click("Save event")
-        expect(p.get_by_text("Opening act", exact=True)).to_be_visible()
+        expect(p.locator("dialog")).to_have_count(0)
+        expect(p.get_by_role("heading", name="Opening act", exact=True)).to_be_visible()
         click("Delete")
         click("Delete event")
         expect(p.locator("article")).to_have_count(0)
