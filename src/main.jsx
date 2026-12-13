@@ -1,3 +1,4 @@
+import Directions from "./Directions";
 import { Poster } from "./Poster";
 import { recommend, intentSearch } from "./smart";
 import { BookingPass, label } from "./Venue";
@@ -127,6 +128,7 @@ function Card({ bookmarked, togglePass, e, admin, open, saved, toggle }) {
             ) : (
               <p>Cancelled · {e.reference}</p>
             )}
+            {e.status === "confirmed" && <Directions ticket={e} />}
             {e.payment_method && <p>Demo payment · {e.payment_method}</p>}
             <button className="bookmark" onClick={() => togglePass(e)}>
               {bookmarked ? "Unsave ticket" : "Save ticket"}

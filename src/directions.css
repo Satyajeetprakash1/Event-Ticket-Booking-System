@@ -1,0 +1,52 @@
+dialog.trip {
+  width: min(96vw, 570px);
+  max-height: 92dvh;
+  text-align: left;
+}
+.tripMap {
+  height: clamp(180px, 32vh, 340px);
+  border-radius: 16px;
+  background: #ececf5;
+}
+.travelModes {
+  display: flex;
+  gap: 4px;
+  margin: 12px 0;
+  padding: 4px;
+  background: #efedfa;
+  border-radius: 14px;
+}
+.travelModes button {
+  flex: 1;
+  padding: 9px 4px;
+}
+.travelModes button[aria-pressed="true"] {
+  background: white;
+  color: #5632d6;
+  box-shadow: 0 2px 8px #25203518;
+}
+.rideSummary {
+  background: #eef9ed;
+  border-radius: 12px;
+  padding: 14px;
+  margin: 10px 0;
+}
+.rideSummary summary {
+  cursor: pointer;
+}
+.rideSummary ol {
+  list-style: decimal;
+  padding-left: 22px;
+  max-height: 130px;
+  overflow: auto;
+  font-size: 14px;
+}
+.trip p {
+  font-size: 13px;
+}
+.trip .tourLink {
+  display: flex;
+  justify-content: center;
+  padding: 12px;
+  border-radius: 12px;
+}

@@ -324,3 +324,10 @@ class API(unittest.TestCase):
         rows = c.get("/api/bookings/me", headers=self.user).json()
         self.assertEqual(rows[0]["reference"], b["reference"])
         self.assertEqual(rows[1]["status"], "cancelled")
+
+    def test_ticket_destination(self):
+        self.add(latitude=22.543,longitude=88.3454)
+        self.book()
+        booking,=self.request("GET","/bookings/me",headers=self.user)
+        self.assertEqual((booking["latitude"],booking["longitude"]),(22.543,88.3454))
+        self.assertEqual(self.request("GET","/bookings/me"),[])

@@ -343,7 +343,7 @@ def create_app(path="encore.db"):
             return [
                 receipt(db, row)
                 for row in db.execute(
-                    """SELECT b.*,e.name,e.venue,e.category,e.starts_at,e.code,e.city,e.country,e.venue_type
+                    """SELECT b.*,e.name,e.venue,e.category,e.starts_at,e.code,e.city,e.country,e.venue_type,e.latitude,e.longitude
                 FROM bookings b JOIN events e ON e.id=b.event_id WHERE user_id=? ORDER BY b.id DESC""",
                     (user["id"],),
                 )
