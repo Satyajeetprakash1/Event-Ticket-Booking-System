@@ -2,14 +2,14 @@
   "name": "encore",
   "version": "1.0.0",
   "description": "",
-  "main": "index.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "test": "python -m unittest -v",
+    "dev": "vite",
+    "build": "vite build"
   },
   "keywords": [],
   "author": "",
-  "license": "ISC",
-  "type": "commonjs",
+  "type": "module",
   "dependencies": {
     "@fontsource-variable/manrope": "^5.3.2",
     "@fontsource/barlow-condensed": "^5.3.1",
