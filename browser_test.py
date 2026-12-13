@@ -98,7 +98,7 @@ def run(url, path):
             click("Close")
         fill("Search events", "The Last Act")
         expect(p.locator("article")).to_have_count(1)
-        click("Book")
+        click("Explore 3D · Indoor hall")
         click("Venue map")
         expect(p.locator(".map")).to_be_visible()
         if "--check-map" in sys.argv:

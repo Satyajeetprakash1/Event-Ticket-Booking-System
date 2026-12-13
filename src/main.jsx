@@ -322,7 +322,8 @@ function App() {
   }
   function save(data) {
     perform(async () => {
-      const { action, event: e, key } = modal;
+      const { action: entry, event: e, key } = modal;
+      const action = entry === "Explore" ? "Book" : entry;
       const path = "/events/" + e.id;
       const [url, method = "POST"] = {
         Book: [path + "/book"],
