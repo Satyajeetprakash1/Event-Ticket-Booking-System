@@ -1,3 +1,5 @@
+from fastapi import Header
+from models import Purchase
 from datetime import date
 from models import Event, Edit, Add, utc, Price
 import hashlib, secrets, sqlite3, time
@@ -41,6 +43,8 @@ def create_app(path="encore.db"):
     with database(path) as db:
         db.executescript("""
         CREATE TABLE IF NOT EXISTS events(id INTEGER PRIMARY KEY AUTOINCREMENT,code TEXT UNIQUE,name TEXT,venue TEXT,category TEXT,starts_at TEXT,cents INTEGER,seats INTEGER CHECK(seats>=0));
+        CREATE TABLE IF NOT EXISTS bookings(id INTEGER PRIMARY KEY,user_id INTEGER REFERENCES users,event_id INTEGER REFERENCES events,tickets INTEGER,total_cents INTEGER,booked_at TEXT,status TEXT DEFAULT "confirmed",request_key TEXT,UNIQUE(user_id,request_key));
+        CREATE INDEX IF NOT EXISTS event_bookings ON bookings(event_id);
         CREATE TABLE IF NOT EXISTS users(id INTEGER PRIMARY KEY,email TEXT UNIQUE,salt BLOB,hash BLOB,admin INTEGER DEFAULT 0);
         CREATE TABLE IF NOT EXISTS sessions(token TEXT PRIMARY KEY,user_id INTEGER REFERENCES users,expires REAL);
         """)
@@ -191,6 +195,10 @@ def create_app(path="encore.db"):
     def delete(id: int, _=Depends(admin)):
         with database(path, True) as db:
             lookup(db, id)
+            if db.execute("SELECT 1 FROM bookings WHERE event_id=?", (id,)).fetchone():
+                raise HTTPException(
+                    409, "This event has booking history and cannot be deleted"
+                )
             db.execute("DELETE FROM events WHERE id=?", (id,))
             return {"deleted": id}
 
@@ -199,5 +207,91 @@ def create_app(path="encore.db"):
         with database(path, True) as db:
             db.execute("UPDATE events SET seats=seats+? WHERE id=?", (body.seats, id))
             return public(lookup(db, id))
+
+    def receipt(row):
+        data = dict(row)
+        data.pop("request_key")
+        data["total"] = data.pop("total_cents") / 100
+        return data
+
+    @api.post("/api/events/{id}/book", status_code=201)
+    def book(
+        id: int,
+        body: Purchase,
+        user=Depends(current),
+        idempotency_key: str | None = Header(
+            default=None, min_length=1, max_length=128
+        ),
+    ):
+        # Acquire the SQLite writer lock before reading stock or the retry key.
+        with database(path, True) as db:
+            if idempotency_key:
+                previous = db.execute(
+                    "SELECT * FROM bookings WHERE user_id=? AND request_key=?",
+                    (user["id"], idempotency_key),
+                ).fetchone()
+                if previous:
+                    if (
+                        previous["event_id"] != id
+                        or previous["tickets"] != body.tickets
+                    ):
+                        raise HTTPException(
+                            409, "Request key already used for another purchase"
+                        )
+                    return receipt(previous)
+            event = lookup(db, id)
+            now = utc()
+            if event["starts_at"] <= now:
+                raise HTTPException(409, "Event already started")
+            if event["seats"] < body.tickets:
+                raise HTTPException(409, "Not enough seats available")
+            db.execute("UPDATE events SET seats=seats-? WHERE id=?", (body.tickets, id))
+            bid = db.execute(
+                "INSERT INTO bookings(user_id,event_id,tickets,total_cents,booked_at,request_key) VALUES(?,?,?,?,?,?)",
+                (
+                    user["id"],
+                    id,
+                    body.tickets,
+                    event["cents"] * body.tickets,
+                    now,
+                    idempotency_key,
+                ),
+            ).lastrowid
+            return receipt(
+                db.execute("SELECT * FROM bookings WHERE id=?", (bid,)).fetchone()
+            )
+
+    @api.get("/api/bookings/me")
+    def mine(user=Depends(current)):
+        with database(path) as db:
+            return [
+                receipt(row)
+                for row in db.execute(
+                    """SELECT b.*,e.name,e.venue,e.category,e.starts_at,e.code
+                FROM bookings b JOIN events e ON e.id=b.event_id WHERE user_id=? ORDER BY b.id DESC""",
+                    (user["id"],),
+                )
+            ]
+
+    @api.post("/api/bookings/{id}/cancel")
+    def cancel(id: int, user=Depends(current)):
+        with database(path, True) as db:
+            b = db.execute("SELECT * FROM bookings WHERE id=?", (id,)).fetchone()
+            if not b:
+                raise HTTPException(404, "Booking not found")
+            if b["user_id"] != user["id"]:
+                raise HTTPException(403, "Only the buyer can cancel")
+            if b["status"] != "confirmed":
+                raise HTTPException(409, "Already cancelled")
+            if lookup(db, b["event_id"])["starts_at"] <= utc():
+                raise HTTPException(409, "Event already started")
+            db.execute("UPDATE bookings SET status='cancelled' WHERE id=?", (id,))
+            db.execute(
+                "UPDATE events SET seats=seats+? WHERE id=?",
+                (b["tickets"], b["event_id"]),
+            )
+            return receipt(
+                db.execute("SELECT * FROM bookings WHERE id=?", (id,)).fetchone()
+            )
 
     return api

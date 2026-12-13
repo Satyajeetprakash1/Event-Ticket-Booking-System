@@ -50,3 +50,7 @@ class Event(Edit):
 
 class Add(BaseModel):
     seats: Count
+
+
+class Purchase(BaseModel):
+    tickets: Count
