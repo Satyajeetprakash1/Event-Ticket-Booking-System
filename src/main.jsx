@@ -18,7 +18,8 @@ import "./style.css";
 
 async function api(path, method = "GET", body, key) {
   const token = JSON.parse(sessionStorage.getItem("session"))?.token;
-  const response = await fetch("/api" + path, {
+  const origin = (import.meta.env.VITE_API_ORIGIN || "").trim().replace(/\/+$/, "");
+  const response = await fetch(origin + "/api" + path, {
     method,
     headers: {
       "Content-Type": "application/json",
@@ -27,6 +28,9 @@ async function api(path, method = "GET", body, key) {
     },
     body: JSON.stringify(body),
   });
+  if (!response.headers.get("content-type")?.includes("application/json")) {
+    throw Error("Encore API unavailable (HTTP " + response.status + "). Check VITE_API_ORIGIN and the backend deployment.");
+  }
   const data = await response.json();
   if (!response.ok) {
     if (response.status === 401 && token) {
