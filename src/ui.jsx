@@ -1,8 +1,54 @@
-import { Venue } from "./Venue";
+import countries from "../countries.json";
+import { Venue, label } from "./Venue";
 import React, { useEffect, useRef, useState } from "react";
-import { Ticket, X, Minus, Plus } from "lucide-react";
-export const money = (value) =>
-  "₹" + value.toLocaleString("en-IN", { maximumFractionDigits: 2 });
+import {
+  Ticket,
+  X,
+  CreditCard,
+  Smartphone,
+  Gift,
+  Clock,
+  Wallet,
+} from "lucide-react";
+export const money = (value, currency = "INR") =>
+  new Intl.NumberFormat(currency === "INR" ? "en-IN" : "en-US", {
+    style: "currency",
+    currency,
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 2,
+  }).format(value);
+const methods = [
+  ["UPI", "UPI", Smartphone],
+  ["Card", "Credit or debit card", CreditCard],
+  ["Pay later", "Pay later", Clock],
+  ["Gift card", "Gift card", Gift],
+  ["Wallet", "Wallet", Wallet],
+];
+function Payment({ method, setMethod, back, selected, busy }) {
+  return (
+    <section className="checkout">
+      <p>Seats · {selected.map(label).join(", ")}</p>
+      <p className="simulation">Demo checkout · No money will be charged.</p>
+      {methods.map(([id, name, Icon]) => (
+        <button
+          key={id}
+          className="method"
+          type="button"
+          disabled={busy}
+          aria-pressed={method === id}
+          onClick={() => setMethod(id)}
+        >
+          <Icon size={20} />
+          {name}
+          <i />
+        </button>
+      ))}
+      <button type="button" disabled={busy} onClick={back}>
+        ← Change seats
+      </button>
+    </section>
+  );
+}
 export const local = (value) =>
   new Date(value).toLocaleString("en-IN", {
     weekday: "short",
@@ -111,7 +157,26 @@ export function Auth({ submit, busy, error }) {
           {reg ? "Back to sign in" : "Register"}
         </button>
       </section>
-      <Poster large event={{ id: 1, name: "Find your next show" }} />
+      <div className="scene" aria-hidden="true">
+        <div className="lights" />
+        <div className="orbit">
+          {Array.from({ length: 18 }, (_, i) => (
+            <i
+              key={i}
+              style={{ transform: "rotateY(" + i * 10 + "deg) rotateX(33deg)" }}
+            />
+          ))}
+        </div>
+        <div className="admit">
+          <small>ENCORE　 /　 ADMIT ONE</small>
+          <b>
+            THE NIGHT
+            <br />
+            IS YOURS.
+          </b>
+          <div className="barcode" />
+        </div>
+      </div>
     </main>
   );
 }
@@ -129,6 +194,13 @@ const fields = [
 ];
 export function Action({ api, modal, close, save, error, busy }) {
   const ref = useRef();
+  const [checkout, pay] = useState(false);
+  const [method, setMethod] = useState("");
+  const [country, setCountry] = useState(modal.event.country || "India");
+  useEffect(() => {
+    if (ref.current) ref.current.scrollTop = 0;
+  }, [checkout]);
+
   const [selected, choose] = useState([]);
   const tickets = selected.length;
   const { action, event: e } = modal;
@@ -140,7 +212,9 @@ export function Action({ api, modal, close, save, error, busy }) {
   const title = editing
     ? action
     : buying
-      ? "Book tickets"
+      ? checkout
+        ? "Choose payment"
+        : "Book tickets"
       : action === "Cancel"
         ? "Cancel booking"
         : action === "Delete"
@@ -179,18 +253,51 @@ export function Action({ api, modal, close, save, error, busy }) {
             if (data.price) data.price = Number(data.price);
           }
           if (data.seats) data.seats = Number(data.seats);
-          save(buying ? { tickets, seat_ids: selected } : data);
+          if (buying && !checkout) {
+            pay(true);
+            return;
+          }
+          if (editing && data.country && e.id)
+            data.price = Number(ev.target.elements.price.value);
+          save(
+            buying
+              ? {
+                  tickets,
+                  seat_ids: selected,
+                  payment_method: method,
+                  quoted_price: e.price,
+                  quoted_currency: e.currency,
+                }
+              : data,
+          );
         }}
       >
         {editing ? (
           <div className="grid sm:grid-cols-2 gap-x-3">
+            <label>
+              Country
+              <select
+                className="country-field"
+                name="country"
+                value={country}
+                onChange={(ev) => setCountry(ev.target.value)}
+              >
+                {Object.keys(countries).map((c) => (
+                  <option key={c}>{c}</option>
+                ))}
+              </select>
+            </label>
             {fields.map(([k, label, type = "text"]) => (
               <label
                 className={k === "starts_at" ? "sm:col-span-2" : ""}
                 key={k}
               >
                 {label}
+                {k === "price" && (
+                  <span aria-hidden="true"> · {countries[country]}</span>
+                )}
                 <input
+                  aria-label={label}
                   name={k}
                   required
                   defaultValue={initial(k)}
@@ -223,14 +330,25 @@ export function Action({ api, modal, close, save, error, busy }) {
             </p>
             {buying ? (
               <>
-                <Venue
-                  event={e}
-                  selected={selected}
-                  choose={choose}
-                  api={api}
-                />
+                {checkout ? (
+                  <Payment
+                    method={method}
+                    setMethod={setMethod}
+                    back={() => pay(false)}
+                    selected={selected}
+                    busy={busy}
+                  />
+                ) : (
+                  <Venue
+                    event={e}
+                    selected={selected}
+                    choose={choose}
+                    api={api}
+                  />
+                )}
                 <h3>
-                  Total {money(Math.round(tickets * e.price * 100) / 100)}
+                  Total{" "}
+                  {money(Math.round(tickets * e.price * 100) / 100, e.currency)}
                 </h3>
               </>
             ) : action === "Add seats" ? (
@@ -246,12 +364,14 @@ export function Action({ api, modal, close, save, error, busy }) {
         <p role="alert">{error}</p>
         <button
           className="primary w-full mt-4"
-          disabled={busy || (buying && !tickets)}
+          disabled={busy || (buying && !tickets) || (checkout && !method)}
         >
           {editing
             ? "Save event"
             : buying
-              ? "Confirm booking"
+              ? checkout
+                ? "Confirm demo payment"
+                : "Continue to payment"
               : action === "Add seats"
                 ? "Save seats"
                 : title}

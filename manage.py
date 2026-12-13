@@ -1,5 +1,6 @@
 import os, sys
 from datetime import datetime, timedelta, timezone
+from markets import country_for
 from app import create_app, database
 from models import utc
 
@@ -14,6 +15,8 @@ coordinates = [
     (51.5009, -0.1774),
     (35.7056, 139.7519),
     (-33.8568, 151.2153),
+    (19.055, 72.866),
+    (28.59, 77.233),
 ]
 shows = [
     ("ORB", "Orbit Festival", "Aquatica, Kolkata", "Music", 1499, 86),
@@ -22,10 +25,12 @@ shows = [
     ("FORM", "Form & Function", "Biswa Bangla, Kolkata", "Conference", 999, 32),
     ("LATE", "After Hours", "Someplace Else, Kolkata", "Music", 850, 0),
     ("INK", "Ink & Paper", "Experimenter, Kolkata", "Workshop", 450, 15),
-    ("NYC", "Midnight Pulse", "Madison Square Garden, New York", "Music", 4250, 96),
-    ("LON", "Strings in Spring", "Royal Albert Hall, London", "Music", 3100, 78),
-    ("TYO", "Dome Finals", "Tokyo Dome, Tokyo", "Sports", 2200, 112),
-    ("SYD", "Pacific Ballet", "Sydney Opera House, Sydney", "Theatre", 3700, 90),
+    ("NYC", "Midnight Pulse", "Madison Square Garden, New York", "Music", 55, 96),
+    ("LON", "Strings in Spring", "Royal Albert Hall, London", "Music", 35, 78),
+    ("TYO", "Dome Finals", "Tokyo Dome, Tokyo", "Sports", 4200, 112),
+    ("SYD", "Pacific Ballet", "Sydney Opera House, Sydney", "Theatre", 69, 90),
+    ("BOM", "Monsoon Sessions", "Jio World Centre, Mumbai", "Music", 1299, 108),
+    ("DEL", "Capital Comedy", "India Habitat Centre, New Delhi", "Theatre", 799, 72),
 ]
 
 
@@ -42,8 +47,14 @@ def seed(path):
             )
 
             db.execute(
-                "UPDATE events SET city=?,latitude=?,longitude=? WHERE code=? AND venue=? AND city='' AND latitude IS NULL",
-                (venue.split(", ")[-1], *coordinates[i], code, venue),
+                "UPDATE events SET country=?,city=?,latitude=?,longitude=? WHERE code=? AND venue=? AND city='' AND latitude IS NULL",
+                (
+                    country_for(venue.split(", ")[-1]),
+                    venue.split(", ")[-1],
+                    *coordinates[i],
+                    code,
+                    venue,
+                ),
             )
 
 

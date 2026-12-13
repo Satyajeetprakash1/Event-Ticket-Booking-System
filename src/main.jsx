@@ -1,4 +1,4 @@
-import { Passes } from "./Venue";
+import { AccountPass, label } from "./Venue";
 import React, { useState, useEffect } from "react";
 import { createRoot } from "react-dom/client";
 import {
@@ -67,7 +67,7 @@ function calendar(b) {
     </a>
   );
 }
-function Card({ wallet, togglePass, e, admin, open, saved, toggle }) {
+function Card({ bookmarked, togglePass, e, admin, open, saved, toggle }) {
   const started = Date.parse(e.starts_at) <= Date.now();
   const ticket = !!e.status;
   return (
@@ -102,14 +102,20 @@ function Card({ wallet, togglePass, e, admin, open, saved, toggle }) {
         <p>
           <MapPin />
           {e.venue}
+          {e.city && !e.venue.includes(e.city) ? ", " + e.city : ""} ·{" "}
+          {e.country}
         </p>
         {ticket ? (
           <>
             <p className="mt-3">
               #{e.id} · {e.tickets} ticket{e.tickets === 1 ? "" : "s"} ·{" "}
-              {money(e.total)}
+              {money(e.total, e.currency)}
             </p>
-            <Passes event={e} saved={wallet} toggle={togglePass} />
+            <strong>Seats · {e.seat_ids.map(label).join(", ")}</strong>
+            {e.payment_method && <p>Demo payment · {e.payment_method}</p>}
+            <button className="bookmark" onClick={() => togglePass(e)}>
+              {bookmarked ? "Unsave ticket" : "Save ticket"}
+            </button>
             {e.status === "confirmed" && !started && (
               <footer>
                 {calendar(e)}
@@ -120,7 +126,7 @@ function Card({ wallet, togglePass, e, admin, open, saved, toggle }) {
         ) : (
           <>
             <footer>
-              <strong>{money(e.price)}</strong>
+              <strong>{money(e.price, e.currency)}</strong>
               <button
                 disabled={started || !e.seats}
                 className="primary"
@@ -153,6 +159,12 @@ function Card({ wallet, togglePass, e, admin, open, saved, toggle }) {
   );
 }
 function App() {
+  const [intro, play] = useState(false);
+  useEffect(() => {
+    if (!intro) return;
+    const timer = setTimeout(() => play(false), 2100);
+    return () => clearTimeout(timer);
+  }, [intro]);
   const [user, setUser] = useState(
     JSON.parse(sessionStorage.getItem("session")),
   );
@@ -169,22 +181,27 @@ function App() {
   const only = tab === "Saved tickets";
   const mine = tab === "My bookings" || only;
   const [ids, setIds] = useState([]);
-  const [cities, setCities] = useState([]);
+  const [countries, setCountries] = useState([]);
   useEffect(() => {
     setIds(JSON.parse(localStorage.getItem(key + "-passes") || "[]"));
     if (user)
       api("/events")
         .then((rows) =>
-          setCities(
-            [...new Set(rows.map((r) => r.city).filter(Boolean))].sort(),
+          setCountries(
+            [...new Set(rows.map((r) => r.country).filter(Boolean))].sort(),
           ),
         )
         .catch((e) => fail(e.message));
   }, [key, version, user]);
-  function togglePass(ref) {
-    const next = ids.includes(ref)
-      ? ids.filter((x) => x !== ref)
-      : [...ids, ref];
+  function bookmarked(e) {
+    return (
+      ids.includes(e.id) || e.bookmark_keys?.some((key) => ids.includes(key))
+    );
+  }
+  function togglePass(e) {
+    const next = bookmarked(e)
+      ? ids.filter((x) => x !== e.id && !e.bookmark_keys.includes(x))
+      : [...ids, e.id];
     localStorage.setItem(key + "-passes", JSON.stringify(next));
     setIds(next);
   }
@@ -248,6 +265,9 @@ function App() {
               body,
             );
             sessionStorage.setItem("session", JSON.stringify(u));
+            play(
+              !window.matchMedia("(prefers-reduced-motion: reduce)").matches,
+            );
             setUser(u);
           })
         }
@@ -289,12 +309,19 @@ function App() {
     );
   }
   const visible = items?.filter((e) =>
-    only
-      ? e.passes?.some((p) => ids.includes(p.reference))
-      : tab !== "Saved" || saved.includes(e.id),
+    only ? bookmarked(e) : tab !== "Saved" || saved.includes(e.id),
   );
   return (
     <>
+      {intro && (
+        <div className="intro">
+          <div className="lights" />
+          <div className="wordmark">
+            encore<span>.</span>
+          </div>
+          <button onClick={() => play(false)}>Skip intro</button>
+        </div>
+      )}
       <header>
         <div className="wrap flex items-center justify-between">
           <Logo />
@@ -346,12 +373,12 @@ function App() {
           <>
             <select
               className="city"
-              aria-label="City"
-              value={filters.city || ""}
-              onChange={(e) => set({ ...filters, city: e.target.value })}
+              aria-label="Country"
+              value={filters.country || ""}
+              onChange={(e) => set({ ...filters, country: e.target.value })}
             >
               <option value="">Worldwide</option>
-              {cities.map((c) => (
+              {countries.map((c) => (
                 <option key={c}>{c}</option>
               ))}
             </select>
@@ -408,11 +435,14 @@ function App() {
             </div>
           </>
         )}
+        {mine && visible?.some((e) => e.status === "confirmed") && (
+          <AccountPass reference={visible[0].reference} />
+        )}
         {!modal && <p role="alert">{error}</p>}
         <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
           {visible?.map((e) => (
             <Card
-              wallet={{ only, ids }}
+              bookmarked={bookmarked(e)}
               togglePass={togglePass}
               key={e.id}
               e={e}

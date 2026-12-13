@@ -36,11 +36,16 @@ def run(url, path):
                 p.screenshot(path=f"docs/{name}.png")
 
         p.goto(url)
+        p.wait_for_timeout(650)
         shot("login")
         click("Register")
         credentials()
         click("Create account")
         expect(p.locator("article")).to_have_count(12)
+        expect(p.locator(".intro")).to_be_visible()
+        p.wait_for_timeout(800)
+        shot("intro")
+        expect(p.locator(".intro")).to_have_count(0)
         shot("discover")
         p.get_by_label("Country", exact=True).select_option(label="United States")
         expect(p.locator("article")).to_have_count(1)
@@ -70,6 +75,7 @@ def run(url, path):
         shot("seating")
         click("Continue to payment")
         click("Credit or debit card")
+        p.wait_for_timeout(450)
         shot("payment")
         click("Confirm demo payment")
         expect(p.get_by_text("Confirmed", exact=True)).to_be_visible()
@@ -78,6 +84,7 @@ def run(url, path):
         click("Saved tickets")
         expect(p.locator(".pass")).to_have_count(1)
         click("My bookings")
+        expect(p.get_by_text("Cancel",exact=True)).to_be_visible()
         shot("tickets")
         with p.expect_download() as download:
             p.get_by_text("Add to calendar").click()
@@ -90,6 +97,7 @@ def run(url, path):
             db.execute("UPDATE users SET admin=1")
         credentials()
         click("Sign in")
+        click("Skip intro")
         click("New event")
         for label, value in [
             ("Event name", "Opening night"),

@@ -1,6 +1,6 @@
 from datetime import datetime, timezone
 from decimal import Decimal
-from typing import Annotated
+from typing import Annotated, Literal
 from pydantic import AwareDatetime, BaseModel, Field, StringConstraints, StrictInt
 
 Text = Annotated[
@@ -19,6 +19,7 @@ def utc(value=None):
 
 
 class Edit(BaseModel, extra="forbid"):
+    country: Text = None
     city: Text = None
     latitude: float = Field(default=None, ge=-90, le=90)
     longitude: float = Field(default=None, ge=-180, le=180)
@@ -56,5 +57,10 @@ class Add(BaseModel):
 
 
 class Purchase(BaseModel):
+    payment_method: (
+        Literal["UPI", "Card", "Pay later", "Gift card", "Wallet"] | None
+    ) = None
+    quoted_price: Price | None = None
+    quoted_currency: str | None = None
     tickets: Count
     seat_ids: list[Annotated[StrictInt, Field(gt=0)]] | None = None

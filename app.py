@@ -1,3 +1,4 @@
+import markets
 import seating
 from fastapi import Header
 from models import Purchase
@@ -51,6 +52,7 @@ def create_app(path="encore.db"):
         """)
 
         seating.migrate(db)
+        markets.migrate(db)
 
     def current(auth: HTTPAuthorizationCredentials = Depends(HTTPBearer())):
         with database(path) as db:
@@ -115,12 +117,14 @@ def create_app(path="encore.db"):
 
     def public(row):
         data = dict(row)
+        data["currency"] = markets.currencies[data["country"]]
         data["price"] = data.pop("cents") / 100
         return data
 
     @api.get("/api/events")
     @api.get("/api/events/search")
     def events(
+        country: str = "",
         city: str = "",
         q: str = "",
         name: str = "",
@@ -134,6 +138,9 @@ def create_app(path="encore.db"):
     ):
         clauses = ["starts_at>?"]
         args = [utc()]
+        if country:
+            clauses.append("country=? COLLATE NOCASE")
+            args.append(country.strip())
         if city:
             clauses.append("city=? COLLATE NOCASE")
             args.append(city.strip())
@@ -173,11 +180,29 @@ def create_app(path="encore.db"):
         if not data:
             raise HTTPException(422, "No changes supplied")
         with database(path, True) as db:
+            current_event = lookup(db, id) if id is not None else None
+            country = data.get("country") or (
+                current_event["country"]
+                if current_event
+                else markets.country_for(data.get("city", ""))
+            )
+            if country not in markets.currencies:
+                raise HTTPException(422, "Select a supported country")
+            if (
+                current_event
+                and markets.currencies[current_event["country"]]
+                != markets.currencies[country]
+                and "cents" not in data
+            ):
+                raise HTTPException(422, "Enter a price in the new currency")
+            if markets.currencies[country] == "JPY" and data.get("cents", 0) % 100:
+                raise HTTPException(422, "Enter a whole yen amount")
             try:
                 if id is None:
+                    data["country"] = country
                     data = {"city": "", "latitude": None, "longitude": None, **data}
                     id = db.execute(
-                        "INSERT INTO events(code,name,venue,category,starts_at,cents,seats,city,latitude,longitude) VALUES(:code,:name,:venue,:category,:starts_at,:cents,:seats,:city,:latitude,:longitude)",
+                        "INSERT INTO events(code,name,venue,category,starts_at,cents,seats,city,latitude,longitude,country) VALUES(:code,:name,:venue,:category,:starts_at,:cents,:seats,:city,:latitude,:longitude,:country)",
                         data,
                     ).lastrowid
                 else:
@@ -230,7 +255,12 @@ def create_app(path="encore.db"):
 
     def receipt(db, row):
         data = dict(row)
-        data["passes"] = seating.passes(db, row["id"])
+        seats = seating.passes(db, row["id"])
+        data["seat_ids"] = [p["seat"] for p in seats]
+        data["reference"] = db.execute(
+            "SELECT reference FROM account_pass WHERE user_id=?", (row["user_id"],)
+        ).fetchone()[0]
+        data["bookmark_keys"] = [p["reference"] for p in seats]
         data.pop("request_key")
         data["total"] = data.pop("total_cents") / 100
         return data
@@ -255,6 +285,7 @@ def create_app(path="encore.db"):
                     if (
                         previous["event_id"] != id
                         or previous["tickets"] != body.tickets
+                        or previous["payment_method"] != body.payment_method
                     ):
                         raise HTTPException(
                             409, "Request key already used for another purchase"
@@ -265,6 +296,14 @@ def create_app(path="encore.db"):
                         raise HTTPException(409, "Retry with the original seats")
                     return receipt(db, previous)
             event = lookup(db, id)
+            currency = markets.currencies[event["country"]]
+            if (
+                body.quoted_price is not None
+                and body.quoted_price * 100 != event["cents"]
+            ) or (body.quoted_currency and body.quoted_currency != currency):
+                raise HTTPException(
+                    409, "Price changed. Reopen the event to review the new total."
+                )
             now = utc()
             if event["starts_at"] <= now:
                 raise HTTPException(409, "Event already started")
@@ -273,7 +312,7 @@ def create_app(path="encore.db"):
             seats = seating.select_seats(db, event, body.tickets, body.seat_ids)
             db.execute("UPDATE events SET seats=seats-? WHERE id=?", (body.tickets, id))
             bid = db.execute(
-                "INSERT INTO bookings(user_id,event_id,tickets,total_cents,booked_at,request_key) VALUES(?,?,?,?,?,?)",
+                "INSERT INTO bookings(user_id,event_id,tickets,total_cents,booked_at,request_key,currency,payment_method) VALUES(?,?,?,?,?,?,?,?)",
                 (
                     user["id"],
                     id,
@@ -281,6 +320,8 @@ def create_app(path="encore.db"):
                     event["cents"] * body.tickets,
                     now,
                     idempotency_key,
+                    currency,
+                    body.payment_method,
                 ),
             ).lastrowid
             seating.issue(db, id, bid, seats)
@@ -294,7 +335,7 @@ def create_app(path="encore.db"):
             return [
                 receipt(db, row)
                 for row in db.execute(
-                    """SELECT b.*,e.name,e.venue,e.category,e.starts_at,e.code
+                    """SELECT b.*,e.name,e.venue,e.category,e.starts_at,e.code,e.city,e.country
                 FROM bookings b JOIN events e ON e.id=b.event_id WHERE user_id=? ORDER BY b.id DESC""",
                     (user["id"],),
                 )

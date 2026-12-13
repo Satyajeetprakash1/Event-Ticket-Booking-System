@@ -242,15 +242,13 @@ class API(unittest.TestCase):
             )
 
         first = reserve(1, 3)
-        self.assertEqual(first["seat_ids"], [1,3])
+        self.assertEqual(first["seat_ids"], [1, 3])
         reserve(3, 4, status=409)
         reserve(5, status=409)
         reserve(2)
         self.cancel()
         self.assertEqual(self.request("GET", "/events/1/seats")["taken"], [2])
-        self.assertEqual(
-            reserve(1)["reference"], first["reference"]
-        )
+        self.assertEqual(reserve(1)["reference"], first["reference"])
         reserve(2, status=409)
 
     def test_race_same_seat(self):
@@ -280,17 +278,34 @@ class API(unittest.TestCase):
         self.assertEqual(self.seats(), 4)
 
     def test_account_pass_and_demo_payment(self):
-        self.add(country="United States",city="New York",seats=20)
-        self.add(code="USA2",country="United States",city="Boston")
-        self.add(code="JP",country="Japan",price=2900)
-        rows=self.request("GET","/events/search",params={"country":"United States"})
-        self.assertEqual({r["city"] for r in rows},{"New York","Boston"})
-        self.assertEqual(rows[0]["currency"],"USD")
-        self.request("POST","/events/1/book",dict(tickets=1,payment_method="fake"),422)
-        self.request("POST","/events/1/book",dict(tickets=1,quoted_price=5,payment_method="UPI"),409)
-        first=self.request("POST","/events/1/book",dict(tickets=10,payment_method="Card"),201,self.user)
-        self.assertEqual(first["payment_method"],"Card")
-        self.assertEqual(len(first["seat_ids"]),10)
-        self.assertEqual(first["reference"],self.book()["reference"])
-        self.assertNotEqual(first["reference"],self.book(headers=self.admin)["reference"])
-        self.assertEqual(self.request("GET","/bookings/me")[0]["currency"],"USD")
+        self.add(country="United States", city="New York", seats=20)
+        self.add(code="USA2", country="United States", city="Boston")
+        self.add(code="JP", country="Japan", price=2900)
+        rows = self.request(
+            "GET", "/events/search", params={"country": "United States"}
+        )
+        self.assertEqual({r["city"] for r in rows}, {"New York", "Boston"})
+        self.assertEqual(rows[0]["currency"], "USD")
+        self.request(
+            "POST", "/events/1/book", dict(tickets=1, payment_method="fake"), 422
+        )
+        self.request(
+            "POST",
+            "/events/1/book",
+            dict(tickets=1, quoted_price=5, payment_method="UPI"),
+            409,
+        )
+        first = self.request(
+            "POST",
+            "/events/1/book",
+            dict(tickets=10, payment_method="Card"),
+            201,
+            self.user,
+        )
+        self.assertEqual(first["payment_method"], "Card")
+        self.assertEqual(len(first["seat_ids"]), 10)
+        self.assertEqual(first["reference"], self.book()["reference"])
+        self.assertNotEqual(
+            first["reference"], self.book(headers=self.admin)["reference"]
+        )
+        self.assertEqual(self.request("GET", "/bookings/me")[0]["currency"], "USD")

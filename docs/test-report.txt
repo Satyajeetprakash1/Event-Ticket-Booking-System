@@ -1,5 +1,6 @@
-Encore 3D • 13 December 2026 • Python 3.12
+Encore Cinema • Python 3.12 • 13 December 2026
 
+test_account_pass_and_demo_payment (test_api.API.test_account_pass_and_demo_payment) ... ok
 test_catalog (test_api.API.test_catalog) ... ok
 test_code_and_inventory (test_api.API.test_code_and_inventory) ... ok
 test_last_seat (test_api.API.test_last_seat) ... ok
@@ -16,15 +17,18 @@ test_started (test_api.API.test_started) ... ok
 test_strict_quantity (test_api.API.test_strict_quantity) ... ok
 
 ----------------------------------------------------------------------
-Ran 14 tests in 7.144s
+Ran 15 tests in 13.097s
 
 OK
 Name         Stmts   Miss  Cover   Missing
 ------------------------------------------
-app.py         187      2    99%   189, 265
-models.py       42      0   100%
+app.py         208      5    98%   190, 197, 199, 214, 296
+markets.py      18      0   100%
+models.py       46      0   100%
 seating.py      34      0   100%
 ------------------------------------------
-TOTAL          263      2    99%
+TOTAL          306      5    98%
 PASS Chromium: register, search, purchase, cancel, login, admin CRUD, seats, mobile width
-City selection, seat selection, distinct pass display and ticket bookmarks passed. Production build passed. Mapbox tile rendering unavailable in the test environment.
+Browser journey includes India and US filters, cinematic opening, demo card checkout, two seats, one QR, bookmark and calendar. Map tiles unverified.
+PASS upgrade from ea4064d: account, reserved seats, original INR receipt, new USD booking and shared reference
+Production build passed.

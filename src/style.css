@@ -452,3 +452,252 @@ article {
     transition: none;
   }
 }
+.scene,
+.intro,
+.account {
+  background: radial-gradient(
+    ellipse at 50% 80%,
+    #6045f3,
+    #221261 49%,
+    #080820 90%
+  );
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  color: white;
+}
+.scene,
+.intro {
+  display: grid;
+  place-items: center;
+  perspective: 1100px;
+}
+.lights {
+  position: absolute;
+  inset: -50%;
+  background: repeating-conic-gradient(
+    from 185deg at 50% 95%,
+    transparent 0 6deg,
+    #997bff50 9deg,
+    transparent 13deg
+  );
+  filter: blur(14px);
+  animation: sweep 7s ease-in-out infinite alternate;
+  pointer-events: none;
+}
+.orbit {
+  width: 75%;
+  aspect-ratio: 1;
+  position: absolute;
+  transform-style: preserve-3d;
+  animation: spin 28s linear infinite;
+}
+.orbit i {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 1px solid #baa5ffb0;
+  box-shadow: 0 0 15px #6753ff66;
+}
+.admit {
+  position: relative;
+  background: linear-gradient(135deg, #f3ffd0, #ceff59 58%, #a0d839);
+  color: #20184d;
+  padding: 6%;
+  width: 60%;
+  box-shadow: 0 35px 60px #0a032f99;
+  border-radius: 22px;
+  animation: float 5s ease-in-out infinite alternate;
+  mask:
+    radial-gradient(circle at 0 77%, transparent 14px, black 15px) intersect,
+    radial-gradient(circle at 100% 77%, transparent 14px, black 15px);
+}
+.admit small {
+  color: #20184d;
+}
+.admit b {
+  display: block;
+  font: 800 clamp(50px, 7.3vw, 150px)/0.9 "Barlow Condensed";
+  letter-spacing: -0.03em;
+  margin: 8% 0 18%;
+}
+.barcode {
+  height: clamp(20px, 3vw, 65px);
+  background: repeating-linear-gradient(
+    90deg,
+    #20184d 0 2px,
+    transparent 2px 5px,
+    #20184d 5px 10px,
+    transparent 10px 12px,
+    #20184d 12px 13px,
+    transparent 13px 18px
+  );
+}
+.intro {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  animation: fadeOut 0.45s 1.65s both;
+  box-shadow:
+    inset 0 9vh #060513,
+    inset 0 -9vh #060513;
+}
+.wordmark {
+  font-size: clamp(72px, 15vw, 240px);
+  font-weight: 850;
+  letter-spacing: -0.09em;
+  animation: reveal 2s both;
+}
+.wordmark span {
+  color: #ceff59;
+}
+.intro button {
+  position: absolute;
+  right: 4%;
+  bottom: 3%;
+}
+.account {
+  justify-content: flex-start;
+  gap: 25px;
+  border-radius: 20px;
+  padding: 22px 30px;
+  margin: 0 0 28px;
+  border: 0;
+}
+.account svg {
+  border-radius: 9px;
+  flex: none;
+}
+.account small {
+  color: #d2fc77;
+}
+.account code {
+  font-size: clamp(10px, 1.4vw, 16px);
+  overflow-wrap: anywhere;
+}
+.bookmark {
+  color: var(--accent);
+  padding-left: 0;
+}
+.country-field,
+.method {
+  border: 1px solid var(--border);
+  display: flex;
+  width: 100%;
+  padding: 12px;
+  margin: 7px 0;
+  border-radius: 12px;
+  justify-content: flex-start;
+}
+.method i {
+  margin-left: auto;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  border: 1px solid #aaa;
+}
+.method[aria-pressed="true"] {
+  background: #f2eeff;
+  color: var(--accent);
+  border-color: var(--accent);
+}
+.method[aria-pressed="true"] i {
+  border: 5px solid var(--accent);
+}
+.simulation {
+  background: #eef8eb;
+  color: #235737;
+  padding: 10px 15px;
+  border-radius: 10px;
+}
+.checkout,
+.auth section,
+dialog[open] {
+  animation: rise 0.4s ease-out;
+}
+article:hover .poster svg {
+  transform: scale(1.1) rotate(3deg);
+}
+.poster svg {
+  transition: transform 0.7s ease;
+}
+@keyframes sweep {
+  to {
+    transform: rotate(16deg) scale(1.2);
+  }
+}
+@keyframes spin {
+  to {
+    transform: rotateY(360deg) rotateZ(180deg);
+  }
+}
+@keyframes float {
+  from {
+    transform: rotateY(-19deg) rotateX(12deg) rotateZ(-12deg);
+  }
+  to {
+    transform: translateY(-14px) rotateY(15deg) rotateX(-5deg) rotateZ(-6deg);
+  }
+}
+@keyframes reveal {
+  0% {
+    opacity: 0;
+    filter: blur(12px);
+    transform: translateZ(-700px) rotateX(-45deg);
+  }
+  45%,
+  80% {
+    opacity: 1;
+    filter: blur(0);
+    transform: translateZ(0);
+  }
+  100% {
+    opacity: 0;
+    transform: translateZ(600px);
+  }
+}
+@keyframes fadeOut {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: perspective(900px) rotateX(-7deg) translateY(16px);
+  }
+}
+@media (max-width: 767px) {
+  .scene {
+    height: 340px;
+  }
+  .admit {
+    max-width: 230px;
+    padding: 19px;
+  }
+  .account {
+    padding: 14px;
+    gap: 13px;
+  }
+  .account h3 {
+    font-size: 17px;
+  }
+  .account svg {
+    width: 86px;
+    height: 86px;
+  }
+  .country-field {
+    min-width: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}

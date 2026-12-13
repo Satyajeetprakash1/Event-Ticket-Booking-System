@@ -1,25 +1,37 @@
 # Encore · Event ticket booking
 
-Encore is a React single-page ticket desk for local events. Discover a show, save it, book seats and export a calendar entry. Organizers can create events, update details, add inventory and remove events without booking history. Ten sample events span Kolkata, New York, London, Tokyo and Sydney. Worldwide lists all upcoming events in this database. Organizers can add other cities. Prices remain in INR.
+Encore is a React single-page ticket desk for local events. Discover a show, save it, book seats and export a calendar entry. Organizers can create events, update details, add inventory and remove events without booking history. Twelve sample events span Kolkata, Mumbai, New Delhi, New York, London, Tokyo and Sydney. Worldwide lists all upcoming events in this database. Organizers can add other cities. Select a country to see all its cities with upcoming events. Prices use the event country's currency.
 
 ![Discover upcoming events](docs/discover.png)
+
+## Account and checkout
+
+![Sign in](docs/login.png)
+
+The cinematic opening lasts about two seconds. Use **Skip intro** or the operating system’s reduced-motion preference to bypass it.
+
+Select **Book**, select seats and choose **Continue to payment**. Pick UPI, credit or debit card, Pay later, Gift card or Wallet. **Confirm demo payment** rechecks the quoted unit price, currency and availability in the same transaction as the booking. Seats remain available to others until confirmation. The simulation stores the selected method and collects no financial credentials. Use **Change seats** to revise a selection.
+
+![Demo checkout](docs/payment.png)
+
+Countries come from upcoming events. The admin country list uses territory and currency data from Babel 2.19 (Unicode CLDR). Organizers set local face values. The five example currencies are INR, USD, GBP, JPY and AUD. Worldwide price filters compare numeric face values across currencies. Existing INR receipts retain their original amount and currency. Upgrading assigns country names to the original demo cities and defaults other legacy entries to India. Review custom events after upgrading, especially prices and locations. Back up encore.db before the first run.
 
 ## Venue explorer
 
 ![Selecting individual seats](docs/seating.png)
 
-Select a city, choose **Book**, then use **Venue map** to see the venue with Mapbox Standard. Drag to pan, zoom in and use right-drag to tilt or rotate. A WebGL-capable browser, internet access, and an authorized public token are needed. The local ZIP includes a Git-ignored `.env.local`. For a bundle clone, create this file beside package.json before building and set `VITE_MAPBOX_TOKEN=your_public_token`. Restart Vite or rebuild after changing it. Browser builds expose public tokens to visitors. Keep secret tokens out of this file.
+Select a country, choose **Book**, then use **Venue map** to see the venue with Mapbox Standard. Drag to pan, zoom in and use right-drag to tilt or rotate. A WebGL-capable browser, internet access, and an authorized public token are needed. The local ZIP includes a Git-ignored `.env.local`. For a bundle clone, create this file beside package.json before building and set `VITE_MAPBOX_TOKEN=your_public_token`. Restart Vite or rebuild after changing it. Browser builds expose public tokens to visitors. Keep secret tokens out of this file.
 
 Use **3D seats** to rotate the illustrated auditorium or **Top view** for a flat plan. Sample pins are approximate. The consistent ten-seat rows are a simulation, independent of actual venue floor plans. Inventory comes from Encore and refreshes every 2.5 seconds in the picker. Each performance has its own inventory. A seat is secured when the server confirms the booking. A conflict rejects the entire request. Cancelling a booking releases its seats together. Existing quantity-only bookings get assigned numbers on first startup. Back up an existing database before upgrading and rerun the seed command to add new examples.
 
-The booking API accepts `{"tickets":2,"seat_ids":[1,2]}` (A1 and A2) or assigns available seats for a quantity-only request. GET `/api/events/{id}/seats` returns capacity and occupied seat numbers. Search accepts a city parameter. The QR payload encodes an opaque ticket reference. Gate validation and external ticket sales feeds are outside this demo. **Save ticket** bookmarks a pass on this browser under **Saved tickets**. Cancelled passes hide the QR.
+The booking API accepts `{"tickets":2,"seat_ids":[1,2]}` (A1 and A2) or assigns available seats for a quantity-only request. GET `/api/events/{id}/seats` returns capacity and occupied seat numbers. Search accepts country and city parameters. Each account has one random reference and QR across bookings. The booking ID and seat list identify a particular reservation. Gate validation and external ticket sales feeds are outside this demo. **Save ticket** bookmarks a pass on this browser under **Saved tickets**. The QR appears once above the list when it includes confirmed bookings.
 
 ## Run locally
 
 Use Python 3.12, Node.js 24 with npm, and Git. SQLite comes with Python. If starting with the bundle, run the following in the directory containing it.
 
 ```sh
-git clone Encore-3D.bundle encore
+git clone Encore-Cinema.bundle encore
 cd encore
 ```
 
@@ -57,7 +69,7 @@ For development, run `python -m uvicorn server:app --reload` on port 8000 and `n
 | POST /api/auth/login | Public | Issue a 24-hour bearer token |
 | POST /api/auth/logout | Session | Revoke that token |
 | GET /api/events | Session | Upcoming events by start time |
-| GET /api/events/search | Session | Combine q, name, venue, category, date_from, date_to, min_price and max_price |
+| GET /api/events/search | Session | Combine country, city, q, name, venue, category, date_from, date_to, min_price and max_price |
 | POST /api/events | Admin | Create with the fields below |
 | PUT /api/events/{id} | Admin | Update any non-empty subset of event fields |
 | DELETE /api/events/{id} | Admin | Delete only if no booking refers to this event |
@@ -80,7 +92,7 @@ Example event payload
 }
 ```
 
-Dates in search use inclusive UTC calendar days (YYYY-MM-DD). The UI displays local times. Prices are INR with at most two decimal places. The server uses integer paise for arithmetic. Codes are trimmed and uppercased. Invalid input yields 422, missing authentication 401, forbidden actions 403, missing records 404 and business conflicts 409.
+Dates in search use inclusive UTC calendar days (YYYY-MM-DD). The UI displays local times. Prices are entered in the local currency with up to two decimal places, or whole yen for JPY. The database stores hundredths as integers. Codes are trimmed and uppercased. Invalid input yields 422, missing authentication 401, forbidden actions 403, missing records 404 and business conflicts 409.
 
 ## How consistency works
 
@@ -95,7 +107,7 @@ Dates in search use inclusive UTC calendar days (YYYY-MM-DD). The UI displays lo
 See the [test report](docs/test-report.txt). Tests create temporary on-disk databases. The browser test launches its own server on a free local port. Run the following after building the frontend.
 
 ```sh
-python -m coverage run --source=app,models,seating -m unittest -v
+python -m coverage run --source=app,models,seating,markets -m unittest -v
 python -m coverage report -m
 python -m pip install -r requirements-browser.txt
 python -m playwright install chromium
@@ -118,6 +130,6 @@ This is a local assessment application. Booking records a price without processi
 
 OpenAI Codex in ChatGPT was used throughout this session. The requester supplied the assessment and asked for additional features. Codex chose the architecture, wrote the test cases and implementation, ran the commands, inspected failures, made commits, generated screenshots from the running application and drafted the documentation. The work involved substantial AI authorship. There is no measured percentage or claim of independent manual implementation.
 
-The workflow benefited most from turning rules into executable examples before adding routes. In particular, racing two connections exposed what the transaction boundary had to protect. Browser automation brought another lesson. A successful production build could not establish that an organizer could submit a form. The first browser run encountered an ambiguous accessible label, which prompted a more specific label and another run. Coverage also has limits. Executing most statements in three Python modules does not validate every combination of input, every browser or production readiness.
+The workflow benefited most from turning rules into executable examples before adding routes. In particular, racing two connections exposed what the transaction boundary had to protect. Browser automation brought another lesson. A successful production build could not establish that an organizer could submit a form. The first browser run encountered an ambiguous accessible label, which prompted a more specific label and another run. Coverage also has limits. Executing most statements in four Python modules does not validate every combination of input, every browser or production readiness.
 
 The local Git author is a project identity. AI-assisted commits carry an OpenAI Codex co-author trailer. The file in `prompts/` is a manual copy of the visible exchange available during packaging. It is not a native export and cannot contain the subsequent delivery message. Before submitting, include the complete unedited conversation export or its share link in that folder and add any later AI sessions. Review the implementation and add your own reflection on what you verified and changed.

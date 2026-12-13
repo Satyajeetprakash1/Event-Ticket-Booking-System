@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef } from "react";
 import { QRCodeSVG } from "qrcode.react";
 import "mapbox-gl/dist/mapbox-gl.css";
 
-function label(number) {
+export function label(number) {
   let row = Math.floor((number - 1) / 10) + 1,
     letters = "";
   while (row) {
@@ -13,28 +13,22 @@ function label(number) {
   return letters + (((number - 1) % 10) + 1);
 }
 
-export function Passes({ event, saved, toggle }) {
-  return event.passes
-    .filter((p) => !saved.only || saved.ids.includes(p.reference))
-    .map(({ reference, seat }) => (
-      <div className="pass" key={reference}>
-        {event.status === "confirmed" && (
-          <QRCodeSVG
-            size={100}
-            value={"ENCORE:" + reference}
-            marginSize={3}
-            title={"Ticket " + reference}
-          />
-        )}
-        <div>
-          <strong>Seat {label(seat)}</strong>
-          <code>{reference}</code>
-          <button onClick={() => toggle(reference)}>
-            {saved.ids.includes(reference) ? "Unsave ticket" : "Save ticket"}
-          </button>
-        </div>
+export function AccountPass({ reference }) {
+  return (
+    <section className="pass account">
+      <QRCodeSVG
+        size={115}
+        value={"ENCORE:" + reference}
+        marginSize={3}
+        title="Account QR code"
+      />
+      <div>
+        <small>Encore · Account pass</small>
+        <h3>One pass for all your seats</h3>
+        <code>{reference}</code>
       </div>
-    ));
+    </section>
+  );
 }
 
 function VenueMap({ event }) {
