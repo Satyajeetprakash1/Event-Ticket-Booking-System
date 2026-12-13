@@ -39,3 +39,31 @@ class API(unittest.TestCase):
             self.assertEqual(self.c.get("/api/events",headers=headers).status_code,401)
         for method,path,data in [('post','',event),('put','/1',event),('delete','/1',{}),('post','/1/add-seats',{'seats':2})]:
             self.assertEqual(self.c.request(method,"/api/events"+path,headers=self.user,json=data).status_code,403)
+
+    def request(self,method,path="/events",data=None,status=200,headers=None,params=None):
+        r=self.c.request(method,"/api"+path,json=data,headers=headers or self.admin,params=params)
+        self.assertEqual(r.status_code,status,r.text)
+        return r.json()
+
+    def add(self,**changes):return self.request("POST",data=event|changes,status=201)
+
+    def test_catalog(self):
+        self.add()
+        self.add(code="B",name="Jazz",venue="Lake",category="Music",price=20,starts_at=when(4))
+        self.add(code="C",starts_at=when(-1))
+        self.assertEqual(len(self.request("GET")),2)
+        for params in [dict(name="in"),dict(venue="all"),dict(category="art"),dict(q="ink"),dict(max_price=10),dict(date_to=when(3)[:10])]:
+            self.assertEqual([e['code'] for e in self.request("GET","/events/search",params=params)],["ART1"])
+        self.assertEqual(self.request("GET","/events/search",params=dict(min_price=20,date_from=when(3)[:10]))[0]['code'],"B")
+
+    def test_code_and_inventory(self):
+        self.add()
+        self.add(code="B")
+        self.request("POST",data=event|dict(code=" art1 "),status=409)
+        self.request("PUT","/events/2",event,409)
+        self.request("PUT","/events/1",dict(name="Ink II"))
+        self.request("POST","/events/1/add-seats",dict(seats=0),422)
+        self.request("POST","/events/1/add-seats",dict(seats=5))
+        self.request("DELETE","/events/2")
+        row,=self.request("GET")
+        self.assertEqual((row["name"],row["seats"]),("Ink II",9))
