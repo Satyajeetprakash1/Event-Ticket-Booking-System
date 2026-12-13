@@ -248,7 +248,7 @@ class API(unittest.TestCase):
         reserve(2)
         self.cancel()
         self.assertEqual(self.request("GET", "/events/1/seats")["taken"], [2])
-        self.assertEqual(reserve(1)["reference"], first["reference"])
+        self.assertNotEqual(reserve(1)["reference"], first["reference"])
         reserve(2, status=409)
 
     def test_race_same_seat(self):
@@ -277,7 +277,7 @@ class API(unittest.TestCase):
         self.cancel()
         self.assertEqual(self.seats(), 4)
 
-    def test_account_pass_and_demo_payment(self):
+    def test_booking_pass_and_demo_payment(self):
         self.add(country="United States", city="New York", seats=20)
         self.add(code="USA2", country="United States", city="Boston")
         self.add(code="JP", country="Japan", price=2900)
@@ -304,8 +304,23 @@ class API(unittest.TestCase):
         )
         self.assertEqual(first["payment_method"], "Card")
         self.assertEqual(len(first["seat_ids"]), 10)
-        self.assertEqual(first["reference"], self.book()["reference"])
+        self.assertNotEqual(first["reference"], self.book()["reference"])
         self.assertNotEqual(
             first["reference"], self.book(headers=self.admin)["reference"]
         )
         self.assertEqual(self.request("GET", "/bookings/me")[0]["currency"], "USD")
+
+    def test_ground_capacity_and_reference(self):
+        self.add(venue_type="ground",seats=3)
+        self.assertEqual(self.request("GET")[0]["venue_type"],"ground")
+        a=self.book(2)
+        b=self.book(1)
+        self.assertNotEqual(a["reference"],b["reference"])
+        self.book(1,409)
+        self.cancel()
+        self.assertEqual(self.seats(),2)
+        self.request("PUT","/events/1",dict(venue_type="stadium"),409)
+        c=TestClient(create_app(self.path))
+        rows=c.get("/api/bookings/me",headers=self.user).json()
+        self.assertEqual(rows[0]["reference"],b["reference"])
+        self.assertEqual(rows[1]["status"],"cancelled")

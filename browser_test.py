@@ -44,6 +44,7 @@ def run(url, path):
         expect(p.locator("article")).to_have_count(12)
         expect(p.locator(".intro")).to_be_visible()
         p.wait_for_timeout(800)
+        expect(p.get_by_text("Skip intro")).to_have_count(0)
         shot("intro")
         expect(p.locator(".intro")).to_have_count(0)
         shot("discover")
@@ -97,7 +98,7 @@ def run(url, path):
             db.execute("UPDATE users SET admin=1")
         credentials()
         click("Sign in")
-        click("Skip intro")
+        expect(p.locator(".intro")).to_have_count(0)
         click("New event")
         for label, value in [
             ("Event name", "Opening night"),
