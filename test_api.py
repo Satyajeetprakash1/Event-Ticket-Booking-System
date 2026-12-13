@@ -207,3 +207,21 @@ class API(unittest.TestCase):
         self.assertEqual(self.book(headers=headers), self.book(headers=headers))
         self.book(2, 409, headers)
         self.assertEqual(self.seats(), 3)
+
+    def test_missing_records_and_revoked_session(self):
+        self.request("DELETE", "/events/77", status=404)
+        self.request("PUT", "/events/77", {}, 422)
+        self.request("POST", "/bookings/77/cancel", status=404)
+        self.request("POST", "/auth/logout", headers=self.user)
+        self.request("GET", headers=self.user, status=401)
+
+    def test_simultaneous_cancellation(self):
+        self.add()
+        self.book(4)
+
+        def attempt(_):
+            return self.c.post("/api/bookings/1/cancel", headers=self.user).status_code
+
+        with ThreadPoolExecutor(2) as pool:
+            self.assertEqual(sorted(pool.map(attempt, range(2))), [200, 409])
+        self.assertEqual(self.seats(), 4)
