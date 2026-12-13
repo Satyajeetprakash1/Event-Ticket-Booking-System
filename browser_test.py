@@ -47,7 +47,17 @@ def run(url, path):
         expect(p.get_by_text("Skip intro")).to_have_count(0)
         shot("intro")
         expect(p.locator(".intro")).to_have_count(0)
+        posters=p.locator("article .poster[data-scene]")
+        expect(posters).to_have_count(12)
+        assert len(set(posters.evaluate_all("nodes => nodes.map(n => n.dataset.scene)")))==12
+        assert posters.evaluate_all("""async nodes => {
+          const images = nodes.map(n => n.querySelector('img'))
+          await Promise.all(images.map(img => img.decode()))
+          return images.every(img => img.naturalWidth === 1536)
+        }""")
         shot("discover")
+        if "--screenshots" in sys.argv:
+            p.screenshot(path="docs/catalogue.png",full_page=True)
         fill("Search events","concerts in Kolkata under ₹1,500 for 3 people")
         expect(p.locator("article")).to_have_count(1)
         expect(p.locator("article")).to_contain_text("Orbit Festival")
@@ -115,6 +125,7 @@ def run(url, path):
         expect(p.locator(".pass")).to_have_count(1)
         click("My bookings")
         expect(p.get_by_text("Cancel", exact=True)).to_be_visible()
+        expect(p.locator("article .poster")).to_have_attribute("data-scene","PLAY")
         shot("tickets")
         with p.expect_download() as download:
             p.get_by_text("Add to calendar").click()
