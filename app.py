@@ -1,3 +1,5 @@
+from datetime import date
+from models import Event, Edit, Add, utc, Price
 import hashlib, secrets, sqlite3, time
 from contextlib import contextmanager
 from fastapi import FastAPI, Depends, HTTPException
@@ -31,6 +33,7 @@ def create_app(path="encore.db",test_admin=None):
     api=FastAPI(title="Encore")
     with database(path) as db:
         db.executescript("""
+        CREATE TABLE IF NOT EXISTS events(id INTEGER PRIMARY KEY AUTOINCREMENT,code TEXT UNIQUE,name TEXT,venue TEXT,category TEXT,starts_at TEXT,cents INTEGER,seats INTEGER CHECK(seats>=0));
         CREATE TABLE IF NOT EXISTS users(id INTEGER PRIMARY KEY,email TEXT UNIQUE,salt BLOB,hash BLOB,admin INTEGER DEFAULT 0);
         CREATE TABLE IF NOT EXISTS sessions(token TEXT PRIMARY KEY,user_id INTEGER REFERENCES users,expires REAL);
         """)
@@ -73,12 +76,63 @@ def create_app(path="encore.db",test_admin=None):
         with database(path) as db:
             db.execute("DELETE FROM sessions WHERE token=?",(digest(auth.credentials),))
 
-    @api.get("/api/events")
-    def events(user=Depends(current)): return []
+    def lookup(db,id):
+        row=db.execute("SELECT * FROM events WHERE id=?",(id,)).fetchone()
+        if not row: raise HTTPException(404,"Event not found")
+        return row
 
-    @api.post("/api/events")
+    def public(row):
+        data=dict(row)
+        data["price"]=data.pop("cents")/100
+        return data
+
+    @api.get("/api/events")
+    @api.get("/api/events/search")
+    def events(q:str="",name:str="",venue:str="",category:str="",date_from:date|None=None,date_to:date|None=None,min_price:Price|None=None,max_price:Price|None=None,user=Depends(current)):
+        clauses=["starts_at>?"]
+        args=[utc()]
+        for key,value in [("name",name),("venue",venue),("category",category),("name||' '||venue||' '||category",q)]:
+            if value:
+                clauses.append(f"instr(lower({key}),lower(?))>0")
+                args.append(value)
+        for key,value in [("substr(starts_at,1,10)>=",date_from),("substr(starts_at,1,10)<=",date_to),("cents>=",min_price),("cents<=",max_price)]:
+            if value is not None:
+                clauses.append(key+"?")
+                args.append(int(value*100) if key.startswith("cents") else value.isoformat())
+        with database(path) as db:
+            return [public(row) for row in db.execute("SELECT * FROM events WHERE "+" AND ".join(clauses)+" ORDER BY starts_at,id",args)]
+
+    def save(body,id=None):
+        data=body.values()
+        if not data:raise HTTPException(422,"No changes supplied")
+        with database(path,True) as db:
+            try:
+                if id is None:
+                    id=db.execute("INSERT INTO events(code,name,venue,category,starts_at,cents,seats) VALUES(:code,:name,:venue,:category,:starts_at,:cents,:seats)",data).lastrowid
+                else:
+                    # Only validated model field names become SQL identifiers.
+                    assignments=",".join(f"{key}=:{key}" for key in data)
+                    db.execute(f"UPDATE events SET {assignments} WHERE id=:id",data|dict(id=id))
+            except sqlite3.IntegrityError:
+                raise HTTPException(409,"Event code already exists")
+            return public(lookup(db,id))
+
+    @api.post("/api/events",status_code=201)
+    def add(body:Event,_=Depends(admin)):return save(body)
+
     @api.put("/api/events/{id}")
+    def update(id:int,body:Edit,_=Depends(admin)):return save(body,id)
+
     @api.delete("/api/events/{id}")
+    def delete(id:int,_=Depends(admin)):
+        with database(path,True) as db:
+            lookup(db,id)
+            db.execute("DELETE FROM events WHERE id=?",(id,))
+            return {"deleted":id}
+
     @api.post("/api/events/{id}/add-seats")
-    def manage(_=Depends(admin)): raise HTTPException(501)
+    def increase(id:int,body:Add,_=Depends(admin)):
+        with database(path,True) as db:
+            db.execute("UPDATE events SET seats=seats+? WHERE id=?",(body.seats,id))
+            return public(lookup(db,id))
     return api
