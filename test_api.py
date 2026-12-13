@@ -3,67 +3,137 @@ import unittest
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
 from fastapi.testclient import TestClient
-from app import create_app
+from app import create_app, database
+
 
 def when(days):
-    return (datetime.now(timezone.utc)+timedelta(days=days)).isoformat()
+    return (datetime.now(timezone.utc) + timedelta(days=days)).isoformat()
 
-event=dict(code="ART1",name="Ink",venue="Hall",category="Art",starts_at=when(2),price=9.99,seats=4)
+
+event = dict(
+    code="ART1",
+    name="Ink",
+    venue="Hall",
+    category="Art",
+    starts_at=when(2),
+    price=9.99,
+    seats=4,
+)
+
 
 class API(unittest.TestCase):
     def setUp(self):
-        d=tempfile.TemporaryDirectory()
+        d = tempfile.TemporaryDirectory()
         self.addCleanup(d.cleanup)
-        self.path=d.name+"/events.db"
-        self.c=TestClient(create_app(self.path,"admin@example.org"))
-        self.admin=self.register("admin")
-        self.user=self.register("visitor")
+        self.path = d.name + "/events.db"
+        self.c = TestClient(create_app(self.path))
+        self.admin = self.register("admin")
+        with database(self.path) as db:
+            db.execute("UPDATE users SET admin=1 WHERE email='admin@example.org'")
+        self.user = self.register("visitor")
 
-    def register(self,name):
-        body=dict(email=name+"@example.org",password="longEnough!",role="admin")
-        r=self.c.post("/api/auth/register",json=body)
-        self.assertEqual(r.status_code,201,r.text)
-        return {"Authorization":"Bearer "+r.json()["token"]}
+    def register(self, name):
+        body = dict(email=name + "@example.org", password="longEnough!", role="admin")
+        r = self.c.post("/api/auth/register", json=body)
+        self.assertEqual(r.status_code, 201, r.text)
+        return {"Authorization": "Bearer " + r.json()["token"]}
 
     def test_login_and_persistence(self):
-        client=TestClient(create_app(self.path))
-        for password,status in [("longEnough!",200),("invalid!",401)]:
-            r=client.post("/api/auth/login",json=dict(email="visitor@example.org",password=password))
-            self.assertEqual(r.status_code,status)
-            if status==200:
+        client = TestClient(create_app(self.path))
+        for password, status in [("longEnough!", 200), ("invalid!", 401)]:
+            r = client.post(
+                "/api/auth/login",
+                json=dict(email="visitor@example.org", password=password),
+            )
+            self.assertEqual(r.status_code, status)
+            if status == 200:
                 self.assertFalse(r.json()["admin"])
-        self.assertEqual(client.post("/api/auth/register",json=dict(email="VISITOR@example.org",password="longEnough!")).status_code,409)
+        self.assertEqual(
+            client.post(
+                "/api/auth/register",
+                json=dict(email="VISITOR@example.org", password="longEnough!"),
+            ).status_code,
+            409,
+        )
 
     def test_protected(self):
-        for headers in [{},{"Authorization":"Bearer nope"}]:
-            self.assertEqual(self.c.get("/api/events",headers=headers).status_code,401)
-        for method,path,data in [('post','',event),('put','/1',event),('delete','/1',{}),('post','/1/add-seats',{'seats':2})]:
-            self.assertEqual(self.c.request(method,"/api/events"+path,headers=self.user,json=data).status_code,403)
+        for headers in [{}, {"Authorization": "Bearer nope"}]:
+            self.assertEqual(
+                self.c.get("/api/events", headers=headers).status_code, 401
+            )
+        for method, path, data in [
+            ("post", "", event),
+            ("put", "/1", event),
+            ("delete", "/1", {}),
+            ("post", "/1/add-seats", {"seats": 2}),
+        ]:
+            self.assertEqual(
+                self.c.request(
+                    method, "/api/events" + path, headers=self.user, json=data
+                ).status_code,
+                403,
+            )
 
-    def request(self,method,path="/events",data=None,status=200,headers=None,params=None):
-        r=self.c.request(method,"/api"+path,json=data,headers=headers or self.admin,params=params)
-        self.assertEqual(r.status_code,status,r.text)
+    def request(
+        self, method, path="/events", data=None, status=200, headers=None, params=None
+    ):
+        r = self.c.request(
+            method,
+            "/api" + path,
+            json=data,
+            headers=headers or self.admin,
+            params=params,
+        )
+        self.assertEqual(r.status_code, status, r.text)
         return r.json()
 
-    def add(self,**changes):return self.request("POST",data=event|changes,status=201)
+    def add(self, **changes):
+        return self.request("POST", data=event | changes, status=201)
 
     def test_catalog(self):
         self.add()
-        self.add(code="B",name="Jazz",venue="Lake",category="Music",price=20,starts_at=when(4))
-        self.add(code="C",starts_at=when(-1))
-        self.assertEqual(len(self.request("GET")),2)
-        for params in [dict(name="in"),dict(venue="all"),dict(category="art"),dict(q="ink"),dict(max_price=10),dict(date_to=when(3)[:10])]:
-            self.assertEqual([e['code'] for e in self.request("GET","/events/search",params=params)],["ART1"])
-        self.assertEqual(self.request("GET","/events/search",params=dict(min_price=20,date_from=when(3)[:10]))[0]['code'],"B")
+        self.add(
+            code="B",
+            name="Jazz",
+            venue="Lake",
+            category="Music",
+            price=20,
+            starts_at=when(4),
+        )
+        self.add(code="C", starts_at=when(-1))
+        self.assertEqual(len(self.request("GET")), 2)
+        for params in [
+            dict(name="in"),
+            dict(venue="all"),
+            dict(category="art"),
+            dict(q="ink"),
+            dict(max_price=10),
+            dict(date_to=when(3)[:10]),
+        ]:
+            self.assertEqual(
+                [
+                    e["code"]
+                    for e in self.request("GET", "/events/search", params=params)
+                ],
+                ["ART1"],
+            )
+        self.assertEqual(
+            self.request(
+                "GET",
+                "/events/search",
+                params=dict(min_price=20, date_from=when(3)[:10]),
+            )[0]["code"],
+            "B",
+        )
 
     def test_code_and_inventory(self):
         self.add()
         self.add(code="B")
-        self.request("POST",data=event|dict(code=" art1 "),status=409)
-        self.request("PUT","/events/2",event,409)
-        self.request("PUT","/events/1",dict(name="Ink II"))
-        self.request("POST","/events/1/add-seats",dict(seats=0),422)
-        self.request("POST","/events/1/add-seats",dict(seats=5))
-        self.request("DELETE","/events/2")
-        row,=self.request("GET")
-        self.assertEqual((row["name"],row["seats"]),("Ink II",9))
+        self.request("POST", data=event | dict(code=" art1 "), status=409)
+        self.request("PUT", "/events/2", event, 409)
+        self.request("PUT", "/events/1", dict(name="Ink II"))
+        self.request("POST", "/events/1/add-seats", dict(seats=0), 422)
+        self.request("POST", "/events/1/add-seats", dict(seats=5))
+        self.request("DELETE", "/events/2")
+        (row,) = self.request("GET")
+        self.assertEqual((row["name"], row["seats"]), ("Ink II", 9))
