@@ -225,3 +225,26 @@ class API(unittest.TestCase):
         with ThreadPoolExecutor(2) as pool:
             self.assertEqual(sorted(pool.map(attempt, range(2))), [200, 409])
         self.assertEqual(self.seats(), 4)
+
+    def test_reserved_seats(self):
+        self.add(city="New York",latitude=40.75,longitude=-73.99)
+        self.assertEqual(self.request("GET","/events/search",params={"city":"Kolkata"}),[])
+        def reserve(*ids, status=201):
+            return self.request("POST","/events/1/book",dict(tickets=len(ids),seat_ids=list(ids)),status,self.user)
+        first=reserve(1,3)
+        self.assertEqual(len({p["reference"] for p in first["passes"]}),2)
+        reserve(3,4,status=409)
+        reserve(5,status=409)
+        reserve(2)
+        self.cancel()
+        self.assertEqual(self.request("GET","/events/1/seats")["taken"],[2])
+        self.assertNotEqual(reserve(1)["passes"][0]["reference"],first["passes"][0]["reference"])
+        reserve(2,status=409)
+
+    def test_race_same_seat(self):
+        self.add()
+        def attempt(h):
+            return self.c.post("/api/events/1/book",headers=h,json={"tickets":1,"seat_ids":[3]}).status_code
+        with ThreadPoolExecutor(2) as pool:
+            self.assertEqual(sorted(pool.map(attempt,[self.user,self.admin])),[201,409])
+        self.assertEqual(self.seats(),3)
