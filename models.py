@@ -19,6 +19,9 @@ def utc(value=None):
 
 
 class Edit(BaseModel, extra="forbid"):
+    city: Text = None
+    latitude: float = Field(default=None, ge=-90, le=90)
+    longitude: float = Field(default=None, ge=-180, le=180)
     code: Text = None
     name: Text = None
     venue: Text = None
@@ -54,3 +57,4 @@ class Add(BaseModel):
 
 class Purchase(BaseModel):
     tickets: Count
+    seat_ids: list[Annotated[StrictInt, Field(gt=0)]] | None = None

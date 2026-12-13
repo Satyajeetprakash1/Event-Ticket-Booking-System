@@ -3,6 +3,18 @@ from datetime import datetime, timedelta, timezone
 from app import create_app, database
 from models import utc
 
+coordinates = [
+    (22.5644, 88.4665),
+    (22.543, 88.3454),
+    (22.5987, 88.4717),
+    (22.578, 88.473),
+    (22.554, 88.352),
+    (22.519, 88.353),
+    (40.7505, -73.9934),
+    (51.5009, -0.1774),
+    (35.7056, 139.7519),
+    (-33.8568, 151.2153),
+]
 shows = [
     ("ORB", "Orbit Festival", "Aquatica, Kolkata", "Music", 1499, 86),
     ("PLAY", "The Last Act", "Academy of Fine Arts, Kolkata", "Theatre", 550, 9),
@@ -10,6 +22,10 @@ shows = [
     ("FORM", "Form & Function", "Biswa Bangla, Kolkata", "Conference", 999, 32),
     ("LATE", "After Hours", "Someplace Else, Kolkata", "Music", 850, 0),
     ("INK", "Ink & Paper", "Experimenter, Kolkata", "Workshop", 450, 15),
+    ("NYC", "Midnight Pulse", "Madison Square Garden, New York", "Music", 4250, 96),
+    ("LON", "Strings in Spring", "Royal Albert Hall, London", "Music", 3100, 78),
+    ("TYO", "Dome Finals", "Tokyo Dome, Tokyo", "Sports", 2200, 112),
+    ("SYD", "Pacific Ballet", "Sydney Opera House, Sydney", "Theatre", 3700, 90),
 ]
 
 
@@ -23,6 +39,11 @@ def seed(path):
             db.execute(
                 "INSERT OR IGNORE INTO events(code,name,venue,category,starts_at,cents,seats) VALUES(?,?,?,?,?,?,?)",
                 (code, name, venue, category, utc(start), price * 100, seats),
+            )
+
+            db.execute(
+                "UPDATE events SET city=?,latitude=?,longitude=? WHERE code=? AND venue=? AND city='' AND latitude IS NULL",
+                (venue.split(", ")[-1], *coordinates[i], code, venue),
             )
 
 

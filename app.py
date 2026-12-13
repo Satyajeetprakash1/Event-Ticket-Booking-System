@@ -1,3 +1,4 @@
+import seating
 from fastapi import Header
 from models import Purchase
 from datetime import date
@@ -48,6 +49,8 @@ def create_app(path="encore.db"):
         CREATE TABLE IF NOT EXISTS users(id INTEGER PRIMARY KEY,email TEXT UNIQUE,salt BLOB,hash BLOB,admin INTEGER DEFAULT 0);
         CREATE TABLE IF NOT EXISTS sessions(token TEXT PRIMARY KEY,user_id INTEGER REFERENCES users,expires REAL);
         """)
+
+        seating.migrate(db)
 
     def current(auth: HTTPAuthorizationCredentials = Depends(HTTPBearer())):
         with database(path) as db:
@@ -118,6 +121,7 @@ def create_app(path="encore.db"):
     @api.get("/api/events")
     @api.get("/api/events/search")
     def events(
+        city: str = "",
         q: str = "",
         name: str = "",
         venue: str = "",
@@ -130,6 +134,9 @@ def create_app(path="encore.db"):
     ):
         clauses = ["starts_at>?"]
         args = [utc()]
+        if city:
+            clauses.append("city=? COLLATE NOCASE")
+            args.append(city.strip())
         for key, value in [
             ("name", name),
             ("venue", venue),
@@ -168,11 +175,18 @@ def create_app(path="encore.db"):
         with database(path, True) as db:
             try:
                 if id is None:
+                    data = {"city": "", "latitude": None, "longitude": None, **data}
                     id = db.execute(
-                        "INSERT INTO events(code,name,venue,category,starts_at,cents,seats) VALUES(:code,:name,:venue,:category,:starts_at,:cents,:seats)",
+                        "INSERT INTO events(code,name,venue,category,starts_at,cents,seats,city,latitude,longitude) VALUES(:code,:name,:venue,:category,:starts_at,:cents,:seats,:city,:latitude,:longitude)",
                         data,
                     ).lastrowid
                 else:
+                    if "seats" in data:
+                        state = seating.inventory(db, lookup(db, id))
+                        if state["taken"] and state["taken"][-1] > data["seats"] + len(
+                            state["taken"]
+                        ):
+                            raise HTTPException(409, "Cannot remove a booked seat")
                     # Only validated model field names become SQL identifiers.
                     assignments = ",".join(f"{key}=:{key}" for key in data)
                     db.execute(
@@ -208,8 +222,15 @@ def create_app(path="encore.db"):
             db.execute("UPDATE events SET seats=seats+? WHERE id=?", (body.seats, id))
             return public(lookup(db, id))
 
-    def receipt(row):
+    @api.get("/api/events/{id}/seats")
+    def seat_map(id: int, user=Depends(current)):
+        with database(path) as db:
+            db.execute("BEGIN")
+            return seating.inventory(db, lookup(db, id))
+
+    def receipt(db, row):
         data = dict(row)
+        data["passes"] = seating.passes(db, row["id"])
         data.pop("request_key")
         data["total"] = data.pop("total_cents") / 100
         return data
@@ -238,13 +259,18 @@ def create_app(path="encore.db"):
                         raise HTTPException(
                             409, "Request key already used for another purchase"
                         )
-                    return receipt(previous)
+                    if body.seat_ids is not None and sorted(body.seat_ids) != [
+                        p["seat"] for p in seating.passes(db, previous["id"])
+                    ]:
+                        raise HTTPException(409, "Retry with the original seats")
+                    return receipt(db, previous)
             event = lookup(db, id)
             now = utc()
             if event["starts_at"] <= now:
                 raise HTTPException(409, "Event already started")
             if event["seats"] < body.tickets:
                 raise HTTPException(409, "Not enough seats available")
+            seats = seating.select_seats(db, event, body.tickets, body.seat_ids)
             db.execute("UPDATE events SET seats=seats-? WHERE id=?", (body.tickets, id))
             bid = db.execute(
                 "INSERT INTO bookings(user_id,event_id,tickets,total_cents,booked_at,request_key) VALUES(?,?,?,?,?,?)",
@@ -257,15 +283,16 @@ def create_app(path="encore.db"):
                     idempotency_key,
                 ),
             ).lastrowid
+            seating.issue(db, id, bid, seats)
             return receipt(
-                db.execute("SELECT * FROM bookings WHERE id=?", (bid,)).fetchone()
+                db, db.execute("SELECT * FROM bookings WHERE id=?", (bid,)).fetchone()
             )
 
     @api.get("/api/bookings/me")
     def mine(user=Depends(current)):
         with database(path) as db:
             return [
-                receipt(row)
+                receipt(db, row)
                 for row in db.execute(
                     """SELECT b.*,e.name,e.venue,e.category,e.starts_at,e.code
                 FROM bookings b JOIN events e ON e.id=b.event_id WHERE user_id=? ORDER BY b.id DESC""",
@@ -285,13 +312,14 @@ def create_app(path="encore.db"):
                 raise HTTPException(409, "Already cancelled")
             if lookup(db, b["event_id"])["starts_at"] <= utc():
                 raise HTTPException(409, "Event already started")
+            db.execute("UPDATE passes SET active=0 WHERE booking_id=?", (id,))
             db.execute("UPDATE bookings SET status='cancelled' WHERE id=?", (id,))
             db.execute(
                 "UPDATE events SET seats=seats+? WHERE id=?",
                 (b["tickets"], b["event_id"]),
             )
             return receipt(
-                db.execute("SELECT * FROM bookings WHERE id=?", (id,)).fetchone()
+                db, db.execute("SELECT * FROM bookings WHERE id=?", (id,)).fetchone()
             )
 
     return api
