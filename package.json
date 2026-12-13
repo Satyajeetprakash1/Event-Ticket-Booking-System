@@ -11,6 +11,8 @@
   "license": "ISC",
   "type": "commonjs",
   "dependencies": {
+    "@fontsource-variable/manrope": "^5.3.2",
+    "@fontsource/barlow-condensed": "^5.3.1",
     "@tailwindcss/vite": "^4.3.5",
     "lucide-react": "^1.91.0",
     "prettier": "^3.10.2",

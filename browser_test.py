@@ -1,0 +1,87 @@
+"""End-to-end test against an isolated, real HTTP server and built SPA."""
+import os, subprocess,sys,time,tempfile,socket,shutil
+from pathlib import Path
+from playwright.sync_api import sync_playwright,expect
+from app import database
+from manage import seed
+
+def run(url,path):
+    with sync_playwright() as pw:
+        browser=pw.chromium.launch(executable_path=shutil.which("chromium"),args=["--no-sandbox"])
+        p=browser.new_page(viewport={"width":1440,"height":1060},timezone_id="Asia/Kolkata")
+        p.set_default_timeout(4000)
+        errors=[]
+        p.on("pageerror",lambda error:errors.append(str(error)))
+        def click(label):p.get_by_role("button",name=label,exact=True).first.click()
+        def fill(label,value):p.get_by_label(label,exact=True).fill(value)
+        def credentials():
+            fill("Email","demo@example.org")
+            fill("Password","browser-only-example")
+        def shot(name):
+            if "--screenshots" in sys.argv:
+                p.evaluate("document.fonts.ready")
+                p.screenshot(path=f"docs/{name}.png")
+        p.goto(url)
+        click("Register")
+        credentials()
+        click("Create account")
+        expect(p.locator("article")).to_have_count(6)
+        shot("discover")
+        fill("Search events","orbit")
+        expect(p.locator("article")).to_have_count(1)
+        click("Book")
+        click("Increase tickets")
+        click("Confirm booking")
+        expect(p.get_by_text("Confirmed",exact=True)).to_be_visible()
+        shot("tickets")
+        click("Cancel")
+        click("Cancel booking")
+        expect(p.get_by_text("Cancelled",exact=True)).to_be_visible()
+        click("Sign out")
+        with database(path) as db:db.execute("UPDATE users SET admin=1")
+        credentials()
+        click("Sign in")
+        click("New event")
+        for label,value in [("Event name","Opening night"),("Event code","ABC"),("Venue","Studio"),("Category","Drama"),("Starts","2034-01-01T19:00"),("Price","20"),("Available seats","0")]:fill(label,value)
+        click("Save event")
+        fill("Search events","opening")
+        expect(p.locator("article")).to_have_count(1)
+        expect(p.get_by_role("button",name="Sold out")).to_be_disabled()
+        click("Add seats")
+        fill("Extra seats","8")
+        click("Save seats")
+        expect(p.get_by_role("button",name="Book",exact=True)).to_be_enabled()
+        click("Edit")
+        fill("Event name","Opening act")
+        click("Save event")
+        expect(p.get_by_text("Opening act",exact=True)).to_be_visible()
+        click("Delete")
+        click("Delete event")
+        expect(p.locator("article")).to_have_count(0)
+        fill("Search events","")
+        expect(p.locator("article")).to_have_count(6)
+        p.set_viewport_size({"width":390,"height":844})
+        assert p.evaluate("document.documentElement.scrollWidth<=innerWidth")
+        shot("mobile")
+        assert not errors,errors
+        browser.close()
+        print("PASS Chromium: register, search, purchase, cancel, login, admin CRUD, seats, mobile width")
+
+if __name__=="__main__":
+    with tempfile.TemporaryDirectory() as d:
+        path=d+"/test.db"
+        seed(path)
+        with socket.socket() as sock:
+            sock.bind(("127.0.0.1",0))
+            port=sock.getsockname()[1]
+        proc=subprocess.Popen([sys.executable,"-m","uvicorn","server:app","--port",str(port),"--log-level","warning"],env=os.environ|{"ENCORE_DB":path})
+        try:
+            for _ in range(100):
+                try:
+                    socket.create_connection(("127.0.0.1",port),.2).close()
+                    break
+                except OSError:time.sleep(.1)
+            run(f"http://127.0.0.1:{port}",path)
+        finally:
+            proc.terminate()
+            proc.wait()
