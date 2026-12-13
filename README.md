@@ -4,6 +4,12 @@ Encore is a React single-page ticket desk for local events. Discover a show, sav
 
 ![Discover upcoming events](docs/discover.png)
 
+## Illustrated event collection
+
+All twelve demo event codes have individual artwork linked to the program and location. For example, ORB shows Aquatica's waterslides and festival stage, BOM shows a guitar in Mumbai monsoon rain, and TYO shows baseball beneath the roof of Tokyo Dome. The illustrations are artistic interpretations. The same scene appears in discovery, saved events, checkout and booking history. New event codes receive a title and location cover until artwork is assigned in `src/Poster.jsx`. The motion layer in `src/poster.css` respects reduced-motion preferences.
+
+[See all twelve event covers](docs/catalogue.png)
+
 ## Account and checkout
 
 ![Sign in](docs/login.png)
@@ -53,7 +59,7 @@ The booking API accepts `{"tickets":2,"seat_ids":[1,2]}` (A1 and A2) or assigns 
 Use Python 3.12, Node.js 24 with npm, and Git. SQLite comes with Python. If starting with the bundle, run the following in the directory containing it.
 
 ```sh
-git clone Encore-Venues.bundle encore
+git clone Encore-Gallery.bundle encore
 cd encore
 ```
 
@@ -146,11 +152,13 @@ On a minimal Linux host, install browser dependencies with `python -m playwright
 
 ## Project map and limits
 
-`app.py` contains the FastAPI factory, SQLite transactions and routes. `models.py` validates inputs. `server.py` mounts the build and `manage.py` handles local operations. React state and API calls live in `src/main.jsx`, with forms and original SVG poster artwork in `src/ui.jsx`. Tailwind and responsive CSS live in `src/style.css`.
+`app.py` contains the FastAPI factory, SQLite transactions and routes. `models.py` validates inputs. `server.py` mounts the build and `manage.py` handles local operations. React state and API calls live in `src/main.jsx`, with forms in `src/ui.jsx` and event illustrations in `src/Poster.jsx`. Tailwind and responsive CSS live in `src/style.css`.
 
 This is a local assessment application. Booking records a price without processing payments. SQLite serializes writers and is intended here for a single host. Before public use, add HTTPS, login throttling, a managed session strategy, backups and migration tooling. Test against the expected production load. The client refresh interval can leave a stale button briefly visible, so the API always enforces the time and stock checks.
 
 ## My AI Usage
+
+ChatGPT image generation produced the twelve original event illustrations in two sheets. Codex implemented the artwork mapping, animated lighting and weather effects, and browser tests for image loading and event identity.
 
 OpenAI Codex in ChatGPT was used throughout this session. The requester supplied the assessment and asked for additional features. Codex chose the architecture, wrote the test cases and implementation, ran the commands, inspected failures, made commits, generated screenshots from the running application and drafted the documentation. The work involved substantial AI authorship. There is no measured percentage or claim of independent manual implementation.
 

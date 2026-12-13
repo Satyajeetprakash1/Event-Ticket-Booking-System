@@ -1,0 +1,269 @@
+.poster,
+.guestPoster {
+  aspect-ratio: 9/4;
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  background: #161432;
+}
+.poster img {
+  position: absolute;
+  width: 200%;
+  height: 300%;
+  max-width: none;
+  max-height: none;
+  /* Keep the edge of the adjoining illustration outside the crop. */
+  scale: 1.028;
+  transform-origin: 50% 50%;
+}
+.guestPoster {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 8%;
+  background:
+    radial-gradient(ellipse at 95% 20%, #784edf, transparent 65%), #181039;
+  color: white;
+}
+.guestPoster small {
+  color: #d2fc77;
+}
+.guestPoster strong {
+  font: 800 34px/0.98 "Barlow Condensed";
+  text-transform: uppercase;
+  max-height: 3em;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+.booking .poster {
+  width: min(100%, 430px);
+  margin: 0 auto 14px;
+  border-radius: 14px;
+}
+.atmosphere,
+.atmosphere i {
+  position: absolute;
+  pointer-events: none;
+}
+.atmosphere {
+  inset: 0;
+  overflow: hidden;
+  mix-blend-mode: screen;
+}
+.atmosphere i {
+  left: var(--position);
+  animation-delay: var(--delay) !important;
+}
+[data-scene="ORB"] i {
+  bottom: 24%;
+  width: 1%;
+  height: 100%;
+  background: linear-gradient(0deg, #72e7ff99, transparent);
+  transform-origin: bottom;
+  animation: concertBeam 4s ease-in-out alternate infinite;
+}
+@keyframes concertBeam {
+  from {
+    transform: rotate(-32deg);
+  }
+  to {
+    transform: rotate(36deg);
+  }
+}
+[data-scene="PLAY"] .atmosphere {
+  background: radial-gradient(ellipse at 48% 66%, #ffda8688, transparent 34%);
+  animation: stageLight 4.2s ease-in-out infinite alternate;
+}
+@keyframes stageLight {
+  from {
+    opacity: 0.06;
+  }
+  to {
+    opacity: 0.58;
+  }
+}
+[data-scene="RUN"] i {
+  height: 1px;
+  width: 22%;
+  top: var(--position);
+  left: 0;
+  background: linear-gradient(90deg, transparent, #fff7b7);
+  animation: speedLine 3.8s infinite;
+}
+@keyframes speedLine {
+  0%,
+  71% {
+    transform: translateX(-120%);
+  }
+  100% {
+    transform: translateX(480%);
+  }
+}
+[data-scene="FORM"] .atmosphere {
+  background: linear-gradient(
+    110deg,
+    transparent 42%,
+    #e5ffff69 49%,
+    transparent 51%
+  );
+  animation: glass 6s infinite;
+}
+@keyframes glass {
+  0%,
+  50% {
+    transform: translateX(-95%);
+  }
+  100% {
+    transform: translateX(95%);
+  }
+}
+[data-scene="LATE"] i {
+  bottom: 8%;
+  border-radius: 100%;
+  width: 8px;
+  height: 8px;
+  filter: blur(2px);
+  background: #ffb453;
+  animation: jazz 5.6s infinite;
+}
+@keyframes jazz {
+  0% {
+    opacity: 0;
+  }
+  30% {
+    opacity: 0.6;
+  }
+  100% {
+    transform: translate(22px, -135px) scale(0.3);
+    opacity: 0;
+  }
+}
+[data-scene="INK"] i {
+  left: 35%;
+  bottom: 32%;
+  background: #fae0b6;
+  width: 5px;
+  height: 4px;
+  animation: fold 6s infinite ease-in-out;
+}
+@keyframes fold {
+  0%,
+  40% {
+    opacity: 0;
+  }
+  45% {
+    opacity: 0.8;
+  }
+  100% {
+    transform: translate(calc(var(--position) * 30), -92px) rotate(275deg);
+    opacity: 0;
+  }
+}
+[data-scene="NYC"] .atmosphere {
+  background: radial-gradient(ellipse at 53% 40%, #ff369bc2, transparent 48%);
+  animation: pulseCity 2.3s ease-in-out infinite;
+}
+@keyframes pulseCity {
+  0%,
+  55%,
+  100% {
+    opacity: 0.06;
+  }
+  15%,
+  38% {
+    opacity: 0.65;
+  }
+  25% {
+    opacity: 0.24;
+  }
+}
+[data-scene="LON"] i {
+  top: -10%;
+  width: 9px;
+  height: 6px;
+  border-radius: 100% 5%;
+  background: #ffc4c8;
+  animation: petals 6.5s infinite linear;
+}
+@keyframes petals {
+  50% {
+    transform: translate(30px, 110px) rotate(156deg);
+  }
+  100% {
+    transform: translate(-2px, 290px) rotate(405deg);
+  }
+}
+[data-scene="TYO"] i {
+  height: 3px;
+  width: 3px;
+  top: 38%;
+  border-radius: 50%;
+  box-shadow: 0 0 9px 4px #fff;
+  background: white;
+  animation: stadiumFlash 4.8s infinite;
+}
+@keyframes stadiumFlash {
+  0%,
+  4%,
+  100% {
+    opacity: 0;
+  }
+  2% {
+    opacity: 1;
+  }
+}
+[data-scene="SYD"] i {
+  bottom: 8%;
+  height: 2px;
+  width: 12%;
+  background: linear-gradient(90deg, transparent, #ffeec7, transparent);
+  animation: ripples 3s infinite ease-out;
+}
+@keyframes ripples {
+  0% {
+    opacity: 0;
+    transform: scaleX(0.05);
+  }
+  45% {
+    opacity: 0.95;
+  }
+  100% {
+    opacity: 0;
+    transform: scaleX(2.7) translateY(-19px);
+  }
+}
+[data-scene="BOM"] i {
+  top: -18%;
+  height: 17%;
+  width: 1px;
+  background: linear-gradient(transparent, #b7e2ffa8);
+  animation: monsoon 0.93s infinite linear;
+}
+@keyframes monsoon {
+  to {
+    transform: translate(-22px, 900%);
+  }
+}
+[data-scene="DEL"] .atmosphere {
+  background: conic-gradient(
+    from 155deg at 45% -12%,
+    transparent,
+    #ffbd5066 20deg,
+    transparent 40deg
+  );
+  transform-origin: 45% 0;
+  animation: comedy 5s ease-in-out infinite alternate;
+}
+@keyframes comedy {
+  from {
+    transform: rotate(-16deg);
+  }
+  to {
+    transform: rotate(10deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .atmosphere {
+    display: none;
+  }
+}

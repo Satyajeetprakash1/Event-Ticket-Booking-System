@@ -137,26 +137,6 @@ article {
   box-shadow: 0 5px 18px #22135b06;
   min-width: 0;
 }
-.poster {
-  position: relative;
-  height: 165px;
-  overflow: hidden;
-}
-.poster svg {
-  position: absolute;
-  inset: 0;
-}
-.poster b {
-  position: absolute;
-  top: 50%;
-  left: 6%;
-  transform: translateY(-50%) rotate(-6deg);
-  font: 800 48px/0.87 "Barlow Condensed";
-  text-transform: uppercase;
-  letter-spacing: -0.035em;
-  width: 48%;
-  overflow-wrap: anywhere;
-}
 .heart {
   position: absolute;
   right: 15px;
@@ -615,12 +595,6 @@ article {
 dialog[open] {
   animation: rise 0.4s ease-out;
 }
-article:hover .poster svg {
-  transform: scale(1.1) rotate(3deg);
-}
-.poster svg {
-  transition: transform 0.7s ease;
-}
 @keyframes sweep {
   to {
     transform: rotate(16deg) scale(1.2);
@@ -826,15 +800,6 @@ article:hover .poster svg {
 .stadium .floor button:nth-child(10n + 1),
 .stadium .floor button:nth-child(10n) {
   translate: 0 -6px;
-}
-article .poster {
-  perspective: 600px;
-}
-article .poster b {
-  transition: transform 0.6s;
-}
-article:hover .poster b {
-  transform: translateY(-50%) rotate(-3deg) translateZ(24px);
 }
 @media (max-width: 520px) {
   .cameras,

@@ -179,3 +179,7 @@ currently when a user book and add more than 1 ticket then the qr and reference 
 User
 
 on the cinematic intro remove the text (skip intro) also while booking the ticket example if user book 2 ticket in 1st venue then the refrence number and qr code is same and if the same user book again 2 ticket from the same venue or diffrent venue then the qr and reference number is different so this will be different for another booking also add some advance AI features so that this project will become so advance. as well as add more 3d animations and style like a senior UI&UX engineer. else everything will be same. also if the venue is indoor and the seat is provide then it will show the seats in 3d and suppose if a concert is in field not in the stadium then it will show 3d view of the ground and book the seats accordingly with the capacity also if in standium then the 3d seats. also add a option to 3d view and navigate the venue from inside and outside for example if concert is in eco park then user can see the 3d view of the ground or stadium place where concert is organised also it goes for all the booking place.
+
+User
+
+add different advance 3d animation or image in the different event booking options not same with different colour or style add completely different 3d animation and image with same theme as per the name of the event and place

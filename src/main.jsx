@@ -1,3 +1,4 @@
+import { Poster } from "./Poster";
 import { recommend, intentSearch } from "./smart";
 import { BookingPass, label } from "./Venue";
 import React, { useState, useEffect } from "react";
@@ -12,7 +13,7 @@ import {
   Plus,
   ArrowUpRight,
 } from "lucide-react";
-import { Auth, Action, Logo, Poster, money, local } from "./ui";
+import { Auth, Action, Logo, money, local } from "./ui";
 import "./style.css";
 
 async function api(path, method = "GET", body, key) {
@@ -73,7 +74,7 @@ function Card({ bookmarked, togglePass, e, admin, open, saved, toggle }) {
   const ticket = !!e.status;
   return (
     <article>
-      <Poster event={ticket ? { ...e, id: e.event_id } : e} />
+      <Poster event={e} />
       {!ticket && (
         <button
           className="heart"

@@ -1,3 +1,4 @@
+import { Poster } from "./Poster";
 import countries from "../countries.json";
 import { Venue, label } from "./Venue";
 import React, { useEffect, useRef, useState } from "react";
@@ -70,59 +71,6 @@ export function Logo() {
       </span>
       encore
     </strong>
-  );
-}
-const palettes = [
-  ["#3323a9", "#bbabff", "#ecff78"],
-  ["#9b1937", "#ff674b", "#ffe1af"],
-  ["#005a49", "#c8fb4b", "#f8ffd7"],
-  ["#004aaa", "#5dc4ff", "#ffdf88"],
-  ["#402044", "#fc86bf", "#fff1c9"],
-  ["#ad420e", "#ffb737", "#fff2de"],
-];
-export function Poster({ event, large = false }) {
-  const i = (event.id - 1) % 6,
-    [bg, line, ink] = palettes[i];
-  return (
-    <div
-      className={"poster " + (large ? "large" : "")}
-      style={{ background: bg, color: ink }}
-      aria-hidden="true"
-    >
-      <svg
-        viewBox="0 0 400 180"
-        preserveAspectRatio="xMidYMid slice"
-        width="100%"
-        height="100%"
-      >
-        <g fill="none" stroke={line} strokeWidth={i % 2 ? 5 : 2}>
-          {Array.from({ length: 28 }, (_, j) =>
-            i % 3 === 0 ? (
-              <ellipse
-                key={j}
-                cx="298"
-                cy="90"
-                rx="128"
-                ry="45"
-                transform={`rotate(${j * 6.4} 298 90)`}
-              />
-            ) : i % 3 === 1 ? (
-              <path
-                key={j}
-                d={`M${80 + j * 12} -10 Q${430 - j * 4} 90 ${80 + j * 12} 190`}
-              />
-            ) : (
-              <circle key={j} cx={235 + j * 4} cy="90" r={8 + j * 5} />
-            ),
-          )}
-        </g>
-        <path
-          fill={ink}
-          d="M298 52 Q300 88 336 90 Q300 92 298 128 Q296 92 260 90 Q296 88 298 52"
-        />
-      </svg>
-      <b>{event.name.split(" ").slice(0, 3).join(" ")}</b>
-    </div>
   );
 }
 export function Auth({ submit, busy, error }) {
@@ -344,6 +292,7 @@ export function Action({ api, modal, close, save, error, busy }) {
           </div>
         ) : (
           <>
+            {checkout && <Poster event={e} />}
             <h3>{e.name}</h3>
             <p>
               {local(e.starts_at)} · {e.venue}

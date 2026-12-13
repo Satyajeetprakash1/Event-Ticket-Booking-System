@@ -44,3 +44,6 @@ PASS Chromium: register, search, purchase, cancel, login, admin CRUD, seats, mob
 Chromium checked intro text removal, personalized picks, search intent, three WebGL layouts, camera controls, group selection, capacity, repeat bookings, individual QR codes and demo payments. Mapbox tiles unverified.
 PASS upgrade from 3c3ddf6: account, reserved seats, original USD receipt and distinct booking references
 Production build passed.
+
+Gallery update • production build passed
+Chromium confirmed 12 distinct scene keys, decoded artwork for every card, and the PLAY artwork on The Last Act receipt. The complete browser journey passed. Desktop gallery, payment and mobile screenshots were inspected.
