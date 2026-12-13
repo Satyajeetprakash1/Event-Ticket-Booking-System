@@ -137,3 +137,73 @@ class API(unittest.TestCase):
         self.request("DELETE", "/events/2")
         (row,) = self.request("GET")
         self.assertEqual((row["name"], row["seats"]), ("Ink II", 9))
+
+    def book(self, n=1, status=201, headers=None):
+        return self.request(
+            "POST", "/events/1/book", dict(tickets=n), status, headers or self.user
+        )
+
+    def cancel(self, status=200, headers=None):
+        return self.request(
+            "POST", "/bookings/1/cancel", None, status, headers or self.user
+        )
+
+    def seats(self):
+        return self.request("GET")[0]["seats"]
+
+    def test_strict_quantity(self):
+        self.add()
+        for value in [0, -1, 1.5, True, "2", None, 1.0]:
+            self.book(value, 422)
+        self.book(5, 409)
+        self.assertEqual(self.seats(), 4)
+        self.assertEqual(self.request("GET", "/bookings/me", headers=self.user), [])
+
+    def test_lifecycle(self):
+        self.add()
+        receipt = self.book(3)
+        self.assertEqual(self.seats(), 1)
+        self.assertEqual(receipt["status"], "confirmed")
+        self.assertTrue(receipt["booked_at"])
+        self.request("PUT", "/events/1", dict(price=100))
+        self.request("DELETE", "/events/1", status=409)
+        self.assertEqual(self.request("GET", "/bookings/me"), [])
+        self.cancel(403, self.admin)
+        self.assertEqual(self.seats(), 1)
+        self.cancel()
+        self.cancel(409)
+        self.assertEqual(self.seats(), 4)
+        (b,) = self.request("GET", "/bookings/me", headers=self.user)
+        self.assertEqual(
+            (b["total"], b["tickets"], b["status"]), (29.97, 3, "cancelled")
+        )
+
+    def test_started(self):
+        self.add()
+        self.book()
+        self.request("PUT", "/events/1", dict(starts_at=when(-1)))
+        self.book(status=409)
+        self.cancel(409)
+
+    def test_last_seat(self):
+        self.add(seats=1)
+        with ThreadPoolExecutor(2) as pool:
+            statuses = list(
+                pool.map(
+                    lambda h: (
+                        self.c.post(
+                            "/api/events/1/book", headers=h, json=dict(tickets=1)
+                        ).status_code
+                    ),
+                    [self.admin, self.user],
+                )
+            )
+        self.assertEqual(sorted(statuses), [201, 409])
+        self.assertEqual(self.seats(), 0)
+
+    def test_replay(self):
+        self.add()
+        headers = self.user | {"Idempotency-Key": "request-1"}
+        self.assertEqual(self.book(headers=headers), self.book(headers=headers))
+        self.book(2, 409, headers)
+        self.assertEqual(self.seats(), 3)
