@@ -19,6 +19,7 @@ def utc(value=None):
 
 
 class Edit(BaseModel, extra="forbid"):
+    venue_type: Literal["indoor", "ground", "stadium"] = None
     country: Text = None
     city: Text = None
     latitude: float = Field(default=None, ge=-90, le=90)

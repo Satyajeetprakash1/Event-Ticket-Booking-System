@@ -47,8 +47,13 @@ def seed(path):
             )
 
             db.execute(
-                "UPDATE events SET country=?,city=?,latitude=?,longitude=? WHERE code=? AND venue=? AND city='' AND latitude IS NULL",
+                "UPDATE events SET venue_type=?,country=?,city=?,latitude=?,longitude=? WHERE code=? AND venue=? AND city='' AND latitude IS NULL",
                 (
+                    "ground"
+                    if code in ("RUN", "ORB")
+                    else "stadium"
+                    if code in ("NYC", "TYO")
+                    else "indoor",
                     country_for(venue.split(", ")[-1]),
                     venue.split(", ")[-1],
                     *coordinates[i],

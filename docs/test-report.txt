@@ -1,8 +1,9 @@
-Encore Cinema • Python 3.12 • 13 December 2026
+Encore Venues • Python 3.12 • 13 December 2026
 
-test_account_pass_and_demo_payment (test_api.API.test_account_pass_and_demo_payment) ... ok
+test_booking_pass_and_demo_payment (test_api.API.test_booking_pass_and_demo_payment) ... ok
 test_catalog (test_api.API.test_catalog) ... ok
 test_code_and_inventory (test_api.API.test_code_and_inventory) ... ok
+test_ground_capacity_and_reference (test_api.API.test_ground_capacity_and_reference) ... ok
 test_last_seat (test_api.API.test_last_seat) ... ok
 test_legacy_receipt_and_invalid_selection (test_api.API.test_legacy_receipt_and_invalid_selection) ... ok
 test_lifecycle (test_api.API.test_lifecycle) ... ok
@@ -17,18 +18,29 @@ test_started (test_api.API.test_started) ... ok
 test_strict_quantity (test_api.API.test_strict_quantity) ... ok
 
 ----------------------------------------------------------------------
-Ran 15 tests in 13.097s
+Ran 16 tests in 7.386s
 
 OK
 Name         Stmts   Miss  Cover   Missing
 ------------------------------------------
-app.py         208      5    98%   190, 197, 199, 214, 296
-markets.py      18      0   100%
-models.py       46      0   100%
+app.py         210      5    98%   190, 197, 199, 225, 304
+markets.py      24      0   100%
+models.py       47      0   100%
 seating.py      34      0   100%
 ------------------------------------------
-TOTAL          306      5    98%
+TOTAL          315      5    98%
+✔ seat finder respects aisles, rows and occupied chairs (2.370087ms)
+✔ recommendations learn from saved shows and exclude sold out shows (1.988494ms)
+✔ natural language handles an INR budget and group size (1.960471ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 3
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 251.915892
 PASS Chromium: register, search, purchase, cancel, login, admin CRUD, seats, mobile width
-Browser journey includes India and US filters, cinematic opening, demo card checkout, two seats, one QR, bookmark and calendar. Map tiles unverified.
-PASS upgrade from ea4064d: account, reserved seats, original INR receipt, new USD booking and shared reference
+Chromium checked intro text removal, personalized picks, search intent, three WebGL layouts, camera controls, group selection, capacity, repeat bookings, individual QR codes and demo payments. Mapbox tiles unverified.
+PASS upgrade from 3c3ddf6: account, reserved seats, original USD receipt and distinct booking references
 Production build passed.

@@ -17,10 +17,25 @@ test("recommendations learn from saved shows and exclude sold out shows", () => 
   }));
   assert.equal(recommend(shows, shows, [0], [])[0].id, 2);
 });
-test("natural language handles an INR budget and group size", async()=>{
- const {intentSearch}=await import("./src/smart.js")
- const query=intentSearch("concerts in Kolkata under ₹1,500 for 3 people")
- const show={category:"Music",name:"Orbit",venue:"Aquatica",city:"Kolkata",country:"India",currency:"INR",price:1450,seats:4}
- assert.equal(query(show),true)
- for(const update of [{price:1750},{currency:"USD"},{city:"Mumbai"},{seats:2}])assert.equal(query({...show,...update}),false)
-})
+test("natural language handles an INR budget and group size", async () => {
+  const { intentSearch } = await import("./src/smart.js");
+  const query = intentSearch("concerts in Kolkata under ₹1,500 for 3 people");
+  const show = {
+    category: "Music",
+    name: "Orbit",
+    venue: "Aquatica",
+    city: "Kolkata",
+    country: "India",
+    currency: "INR",
+    price: 1450,
+    seats: 4,
+  };
+  assert.equal(query(show), true);
+  for (const update of [
+    { price: 1750 },
+    { currency: "USD" },
+    { city: "Mumbai" },
+    { seats: 2 },
+  ])
+    assert.equal(query({ ...show, ...update }), false);
+});

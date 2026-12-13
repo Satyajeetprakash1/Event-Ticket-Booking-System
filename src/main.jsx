@@ -1,4 +1,5 @@
-import { AccountPass, label } from "./Venue";
+import { recommend, intentSearch } from "./smart";
+import { BookingPass, label } from "./Venue";
 import React, { useState, useEffect } from "react";
 import { createRoot } from "react-dom/client";
 import {
@@ -111,7 +112,16 @@ function Card({ bookmarked, togglePass, e, admin, open, saved, toggle }) {
               #{e.id} · {e.tickets} ticket{e.tickets === 1 ? "" : "s"} ·{" "}
               {money(e.total, e.currency)}
             </p>
-            <strong>Seats · {e.seat_ids.map(label).join(", ")}</strong>
+            <strong>
+              {e.venue_type === "ground"
+                ? "General admission · " + e.tickets + " places"
+                : "Seats · " + e.seat_ids.map(label).join(", ")}
+            </strong>
+            {e.status === "confirmed" ? (
+              <BookingPass reference={e.reference} />
+            ) : (
+              <p>Cancelled · {e.reference}</p>
+            )}
             {e.payment_method && <p>Demo payment · {e.payment_method}</p>}
             <button className="bookmark" onClick={() => togglePass(e)}>
               {bookmarked ? "Unsave ticket" : "Save ticket"}
@@ -125,6 +135,16 @@ function Card({ bookmarked, togglePass, e, admin, open, saved, toggle }) {
           </>
         ) : (
           <>
+            <button className="tourLink" onClick={() => open("Explore", e)}>
+              Explore 3D ·{" "}
+              {
+                {
+                  ground: "Open ground",
+                  stadium: "Stadium",
+                  indoor: "Indoor hall",
+                }[e.venue_type]
+              }
+            </button>
             <footer>
               <strong>{money(e.price, e.currency)}</strong>
               <button
@@ -181,16 +201,32 @@ function App() {
   const only = tab === "Saved tickets";
   const mine = tab === "My bookings" || only;
   const [ids, setIds] = useState([]);
+  const [catalog, setCatalog] = useState([]);
+  const [history, setHistory] = useState([]);
+  useEffect(() => {
+    let current = true;
+    setHistory([]);
+    if (user)
+      api("/bookings/me")
+        .then((rows) => {
+          if (current) setHistory(rows);
+        })
+        .catch((e) => fail(e.message));
+    return () => {
+      current = false;
+    };
+  }, [user, version]);
   const [countries, setCountries] = useState([]);
   useEffect(() => {
     setIds(JSON.parse(localStorage.getItem(key + "-passes") || "[]"));
     if (user)
       api("/events")
-        .then((rows) =>
+        .then((rows) => {
+          setCatalog(rows);
           setCountries(
             [...new Set(rows.map((r) => r.country).filter(Boolean))].sort(),
-          ),
-        )
+          );
+        })
         .catch((e) => fail(e.message));
   }, [key, version, user]);
   function bookmarked(e) {
@@ -214,12 +250,14 @@ function App() {
     const query = new URLSearchParams(
       Object.entries(filters).filter(([, v]) => v),
     );
+    const match = mine ? null : intentSearch(filters.q);
+    if (match) query.delete("q");
     async function refresh() {
       try {
         const rows = await api(
           mine ? "/bookings/me" : "/events/search?" + query,
         );
-        if (active) list(rows);
+        if (active) list(match ? rows.filter(match) : rows);
       } catch (e) {
         if (active) fail(e.message);
       }
@@ -311,6 +349,10 @@ function App() {
   const visible = items?.filter((e) =>
     only ? bookmarked(e) : tab !== "Saved" || saved.includes(e.id),
   );
+  const picks =
+    tab === "Discover" && visible
+      ? recommend(catalog, visible, saved, history)
+      : [];
   return (
     <>
       {intro && (
@@ -319,7 +361,6 @@ function App() {
           <div className="wordmark">
             encore<span>.</span>
           </div>
-          <button onClick={() => play(false)}>Skip intro</button>
         </div>
       )}
       <header>
@@ -395,6 +436,11 @@ function App() {
                 <SlidersHorizontal size={17} /> Filters
               </button>
             </div>
+            {!filters.q && (
+              <p className="trySearch">
+                Try “concerts in Kolkata under ₹1,500 for 3 people”
+              </p>
+            )}
             {expanded && (
               <section className="grid grid-cols-2 md:grid-cols-3 gap-x-4 pb-5">
                 {[
@@ -435,8 +481,17 @@ function App() {
             </div>
           </>
         )}
-        {mine && visible?.some((e) => e.status === "confirmed") && (
-          <AccountPass reference={visible[0].reference} />
+
+        {picks.length > 0 && (
+          <aside className="matches">
+            <strong>For you</strong>
+            <span>Based on saves and bookings</span>
+            {picks.map((e) => (
+              <button key={e.id} onClick={() => open("Book", e)}>
+                {e.name} ↗
+              </button>
+            ))}
+          </aside>
         )}
         {!modal && <p role="alert">{error}</p>}
         <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">

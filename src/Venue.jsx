@@ -1,3 +1,4 @@
+import { suggest } from "./smart";
 import React, { useState, useEffect, useRef } from "react";
 import { QRCodeSVG } from "qrcode.react";
 import "mapbox-gl/dist/mapbox-gl.css";
@@ -13,18 +14,18 @@ export function label(number) {
   return letters + (((number - 1) % 10) + 1);
 }
 
-export function AccountPass({ reference }) {
+export function BookingPass({ reference }) {
   return (
     <section className="pass account">
       <QRCodeSVG
         size={115}
         value={"ENCORE:" + reference}
         marginSize={3}
-        title="Account QR code"
+        title="Booking QR code"
       />
       <div>
-        <small>Encore · Account pass</small>
-        <h3>One pass for all your seats</h3>
+        <small>Booking reference</small>
+
         <code>{reference}</code>
       </div>
     </section>
@@ -82,8 +83,17 @@ function VenueMap({ event }) {
   );
 }
 
-export function Venue({ event, selected, choose, api }) {
-  const [view, switchView] = useState("3D seats");
+const Tour = React.lazy(() => import("./Tour"));
+export function Venue({ event, selected, choose, api, explore }) {
+  const ground = event.venue_type === "ground";
+  const [view, switchView] = useState(
+    explore || ground ? "3D tour" : "3D seats",
+  );
+  const [group, size] = useState(2),
+    [preference, prefer] = useState("center"),
+    [message, notify] = useState("");
+  const remaining = (state) => state.capacity - state.taken.length;
+
   const [state, set] = useState(null);
   const [offline, warn] = useState(false);
   const [page, turn] = useState(0);
@@ -111,7 +121,9 @@ export function Venue({ event, selected, choose, api }) {
   }, [event.id]);
   const lost =
     state &&
-    selected.some((id) => id > state.capacity || state.taken.includes(id));
+    (ground
+      ? selected.length > remaining(state)
+      : selected.some((id) => id > state.capacity || state.taken.includes(id)));
   useEffect(() => {
     if (lost) {
       choose([]);
@@ -122,8 +134,11 @@ export function Venue({ event, selected, choose, api }) {
   const start = page * 80;
   return (
     <>
-      <div className="flex gap-1 my-3">
-        {["3D seats", "Top view", "Venue map"].map((t) => (
+      <div className="flex flex-wrap gap-1 my-3">
+        {(ground
+          ? ["3D tour", "Capacity", "Venue map"]
+          : ["3D seats", "Top view", "3D tour", "Venue map"]
+        ).map((t) => (
           <button
             key={t}
             type="button"
@@ -139,79 +154,177 @@ export function Venue({ event, selected, choose, api }) {
       ) : (
         state && (
           <>
-            <div className="theatre">
-              <div className="stage">STAGE</div>
-              <div
-                className="floor"
-                style={{
-                  transform:
-                    view === "3D seats"
-                      ? "rotateX(32deg) rotateZ(" + angle + "deg)"
-                      : "none",
-                }}
-              >
-                {Array.from(
-                  { length: Math.min(80, Math.max(0, state.capacity - start)) },
-                  (_, i) => {
-                    const id = start + i + 1,
-                      active = selected.includes(id);
-                    return (
-                      <button
-                        type="button"
-                        aria-label={"Seat " + label(id)}
-                        key={id}
-                        aria-pressed={active}
-                        disabled={state.taken.includes(id)}
-                        onClick={() =>
-                          choose((prev) =>
-                            prev.includes(id)
-                              ? prev.filter((n) => n !== id)
-                              : [...prev, id],
-                          )
-                        }
-                      >
-                        {label(id)}
-                      </button>
-                    );
-                  },
-                )}
-              </div>
-            </div>
-            {view === "3D seats" && (
-              <label className="flex items-center gap-3">
-                Rotate
-                <input
-                  aria-label="Rotate venue"
-                  type="range"
-                  min="-9"
-                  max="9"
-                  value={angle}
-                  onChange={(e) => rotate(e.target.value)}
+            {view === "3D tour" && (
+              <React.Suspense fallback={<p>Opening venue…</p>}>
+                <Tour
+                  event={event}
+                  state={state}
+                  start={start}
+                  selected={selected}
+                  choose={choose}
                 />
-              </label>
+              </React.Suspense>
             )}
-            {state.capacity > 80 && (
-              <div className="flex items-center justify-between">
-                <button
-                  type="button"
-                  disabled={!page}
-                  onClick={() => turn(page - 1)}
-                >
-                  Previous
-                </button>
-                {page + 1} / {Math.ceil(state.capacity / 80)}
-                <button
-                  type="button"
-                  disabled={start + 80 >= state.capacity}
-                  onClick={() => turn(page + 1)}
-                >
-                  Next rows
-                </button>
-              </div>
+            {ground ? (
+              <section className="capacity">
+                <strong>General admission</strong>
+                <p>
+                  {remaining(state)} available · {state.capacity} total
+                </p>
+                <meter
+                  min="0"
+                  max={state.capacity || 1}
+                  value={remaining(state)}
+                />
+                <div className="quantity">
+                  <button
+                    type="button"
+                    aria-label="Remove admission"
+                    disabled={!selected.length}
+                    onClick={() => choose((prev) => prev.slice(1))}
+                  >
+                    −
+                  </button>
+                  <span>{selected.length} tickets</span>
+                  <button
+                    type="button"
+                    aria-label="Add admission"
+                    disabled={selected.length >= remaining(state)}
+                    onClick={() => choose((prev) => [...prev, 1])}
+                  >
+                    +
+                  </button>
+                </div>
+              </section>
+            ) : (
+              <>
+                <div className="finder">
+                  <select
+                    aria-label="Group size"
+                    value={group}
+                    onChange={(e) => size(Number(e.target.value))}
+                  >
+                    {[1, 2, 3, 4, 5].map((n) => (
+                      <option key={n} value={n}>
+                        {n} {n === 1 ? "seat" : "seats"}
+                      </option>
+                    ))}
+                  </select>
+                  <select
+                    aria-label="Seat preference"
+                    value={preference}
+                    onChange={(e) => prefer(e.target.value)}
+                  >
+                    {["center", "front", "back"].map((n) => (
+                      <option key={n}>{n}</option>
+                    ))}
+                  </select>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const ids = suggest(
+                        state.capacity,
+                        state.taken,
+                        group,
+                        preference,
+                      );
+                      if (!ids.length) {
+                        notify(
+                          "No adjacent block available. Try a smaller group.",
+                        );
+                        return;
+                      }
+                      choose(ids);
+                      turn(Math.floor((ids[0] - 1) / 80));
+                      notify("");
+                    }}
+                  >
+                    Find seats
+                  </button>
+                </div>
+                {message && <p role="status">{message}</p>}
+                {view !== "3D tour" && (
+                  <div className={"theatre " + event.venue_type}>
+                    <div className="stage">STAGE</div>
+                    <div
+                      className="floor"
+                      style={{
+                        transform:
+                          view === "3D seats"
+                            ? "rotateX(32deg) rotateZ(" + angle + "deg)"
+                            : "none",
+                      }}
+                    >
+                      {Array.from(
+                        {
+                          length: Math.min(
+                            80,
+                            Math.max(0, state.capacity - start),
+                          ),
+                        },
+                        (_, i) => {
+                          const id = start + i + 1,
+                            active = selected.includes(id);
+                          return (
+                            <button
+                              type="button"
+                              aria-label={"Seat " + label(id)}
+                              key={id}
+                              aria-pressed={active}
+                              disabled={state.taken.includes(id)}
+                              onClick={() =>
+                                choose((prev) =>
+                                  prev.includes(id)
+                                    ? prev.filter((n) => n !== id)
+                                    : [...prev, id],
+                                )
+                              }
+                            >
+                              {label(id)}
+                            </button>
+                          );
+                        },
+                      )}
+                    </div>
+                  </div>
+                )}
+                {view === "3D seats" && (
+                  <label className="flex items-center gap-3">
+                    Rotate
+                    <input
+                      aria-label="Rotate venue"
+                      type="range"
+                      min="-9"
+                      max="9"
+                      value={angle}
+                      onChange={(e) => rotate(e.target.value)}
+                    />
+                  </label>
+                )}
+                {state.capacity > 80 && (
+                  <div className="flex items-center justify-between">
+                    <button
+                      type="button"
+                      disabled={!page}
+                      onClick={() => turn(page - 1)}
+                    >
+                      Previous
+                    </button>
+                    {page + 1} / {Math.ceil(state.capacity / 80)}
+                    <button
+                      type="button"
+                      disabled={start + 80 >= state.capacity}
+                      onClick={() => turn(page + 1)}
+                    >
+                      Next rows
+                    </button>
+                  </div>
+                )}
+                <p className="legend">
+                  Illustrative layout · Grey seats are booked
+                </p>
+              </>
             )}
-            <p className="legend">
-              Illustrative layout · Grey seats are booked
-            </p>
           </>
         )
       )}
@@ -221,11 +334,13 @@ export function Venue({ event, selected, choose, api }) {
         </p>
       )}
       {offline && <p role="alert">Reconnecting to seat availability…</p>}
-      <strong>
-        {selected.length
-          ? "Selected · " + selected.map(label).join(", ")
-          : "Select your seats"}
-      </strong>
+      {!ground && (
+        <strong>
+          {selected.length
+            ? "Selected · " + selected.map(label).join(", ")
+            : "Select your seats"}
+        </strong>
+      )}
     </>
   );
 }

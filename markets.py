@@ -34,12 +34,19 @@ def migrate(db):
             )
         db.execute("ALTER TABLE bookings ADD COLUMN currency TEXT DEFAULT 'INR'")
         db.execute("ALTER TABLE bookings ADD COLUMN payment_method TEXT")
-    db.execute(
-        "CREATE TABLE IF NOT EXISTS account_pass(user_id INTEGER PRIMARY KEY REFERENCES users,reference TEXT UNIQUE NOT NULL)"
-    )
-    db.execute(
-        "INSERT INTO account_pass SELECT id,hex(randomblob(12)) FROM users WHERE id NOT IN (SELECT user_id FROM account_pass)"
-    )
-    db.execute("""CREATE TRIGGER IF NOT EXISTS assign_pass AFTER INSERT ON users BEGIN
-        INSERT INTO account_pass VALUES(NEW.id,hex(randomblob(12)));
-        END""")
+
+    db.execute("DROP TRIGGER IF EXISTS assign_pass")
+    if "reference" not in {r[1] for r in db.execute("PRAGMA table_info(bookings)")}:
+        db.execute("ALTER TABLE bookings ADD COLUMN reference TEXT")
+        db.execute("UPDATE bookings SET reference=hex(randomblob(12))")
+        db.execute("CREATE UNIQUE INDEX booking_reference ON bookings(reference)")
+    if "venue_type" not in {r[1] for r in db.execute("PRAGMA table_info(events)")}:
+        db.execute(
+            "ALTER TABLE events ADD COLUMN venue_type TEXT NOT NULL DEFAULT 'indoor'"
+        )
+        db.execute(
+            "UPDATE events SET venue_type='ground' WHERE venue IN ('Eco Park, Kolkata','Aquatica, Kolkata')"
+        )
+        db.execute(
+            "UPDATE events SET venue_type='stadium' WHERE venue IN ('Tokyo Dome, Tokyo','Madison Square Garden, New York')"
+        )

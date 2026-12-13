@@ -199,13 +199,24 @@ def create_app(path="encore.db"):
                 raise HTTPException(422, "Enter a whole yen amount")
             try:
                 if id is None:
+                    data.setdefault("venue_type", "indoor")
                     data["country"] = country
                     data = {"city": "", "latitude": None, "longitude": None, **data}
                     id = db.execute(
-                        "INSERT INTO events(code,name,venue,category,starts_at,cents,seats,city,latitude,longitude,country) VALUES(:code,:name,:venue,:category,:starts_at,:cents,:seats,:city,:latitude,:longitude,:country)",
+                        "INSERT INTO events(code,name,venue,category,starts_at,cents,seats,city,latitude,longitude,country,venue_type) VALUES(:code,:name,:venue,:category,:starts_at,:cents,:seats,:city,:latitude,:longitude,:country,:venue_type)",
                         data,
                     ).lastrowid
                 else:
+                    if (
+                        "venue_type" in data
+                        and data["venue_type"] != current_event["venue_type"]
+                        and db.execute(
+                            "SELECT 1 FROM bookings WHERE event_id=?", (id,)
+                        ).fetchone()
+                    ):
+                        raise HTTPException(
+                            409, "Venue layout is locked after the first booking"
+                        )
                     if "seats" in data:
                         state = seating.inventory(db, lookup(db, id))
                         if state["taken"] and state["taken"][-1] > data["seats"] + len(
@@ -257,9 +268,6 @@ def create_app(path="encore.db"):
         data = dict(row)
         seats = seating.passes(db, row["id"])
         data["seat_ids"] = [p["seat"] for p in seats]
-        data["reference"] = db.execute(
-            "SELECT reference FROM account_pass WHERE user_id=?", (row["user_id"],)
-        ).fetchone()[0]
         data["bookmark_keys"] = [p["reference"] for p in seats]
         data.pop("request_key")
         data["total"] = data.pop("total_cents") / 100
@@ -312,7 +320,7 @@ def create_app(path="encore.db"):
             seats = seating.select_seats(db, event, body.tickets, body.seat_ids)
             db.execute("UPDATE events SET seats=seats-? WHERE id=?", (body.tickets, id))
             bid = db.execute(
-                "INSERT INTO bookings(user_id,event_id,tickets,total_cents,booked_at,request_key,currency,payment_method) VALUES(?,?,?,?,?,?,?,?)",
+                "INSERT INTO bookings(user_id,event_id,tickets,total_cents,booked_at,request_key,currency,payment_method,reference) VALUES(?,?,?,?,?,?,?,?,hex(randomblob(12)))",
                 (
                     user["id"],
                     id,
@@ -335,7 +343,7 @@ def create_app(path="encore.db"):
             return [
                 receipt(db, row)
                 for row in db.execute(
-                    """SELECT b.*,e.name,e.venue,e.category,e.starts_at,e.code,e.city,e.country
+                    """SELECT b.*,e.name,e.venue,e.category,e.starts_at,e.code,e.city,e.country,e.venue_type
                 FROM bookings b JOIN events e ON e.id=b.event_id WHERE user_id=? ORDER BY b.id DESC""",
                     (user["id"],),
                 )

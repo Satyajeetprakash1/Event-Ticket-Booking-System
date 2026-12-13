@@ -701,3 +701,155 @@ article:hover .poster svg {
     transition: none !important;
   }
 }
+.pass.account {
+  margin: 14px 0;
+  padding: 12px;
+  gap: 12px;
+  flex-wrap: wrap;
+  border-radius: 14px;
+}
+.pass.account svg {
+  width: 95px;
+  height: 95px;
+}
+.pass.account code {
+  display: block;
+  font-size: 11px;
+  word-break: break-all;
+}
+.pass.account div {
+  flex: 1;
+  min-width: 110px;
+}
+.tourLink {
+  background: #efecff;
+  color: #5432c5;
+  width: 100%;
+  margin-top: 14px;
+}
+.tourLink:hover {
+  transform: perspective(500px) rotateX(-6deg) translateY(-2px);
+  background: #e1dcff;
+}
+.viewport {
+  height: clamp(225px, 36vh, 390px);
+  border-radius: 18px;
+  overflow: hidden;
+  background: #e9edff;
+  position: relative;
+}
+.viewport canvas {
+  display: block;
+  touch-action: none;
+  cursor: grab;
+}
+.viewport canvas:active {
+  cursor: grabbing;
+}
+.cameras,
+.finder,
+.quantity,
+.matches {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.cameras,
+.finder,
+.capacity {
+  padding: 8px;
+  background: #f4f2fe;
+  border-radius: 14px;
+  margin: 10px 0;
+}
+.cameras button,
+.finder > * {
+  flex: 1;
+  padding: 9px;
+  font-size: 13px;
+}
+.cameras button[aria-pressed="true"],
+.finder button,
+.quantity button {
+  background: #22184a;
+  color: white;
+}
+.finder select {
+  background: white;
+  border-radius: 9px;
+  text-transform: capitalize;
+}
+.capacity {
+  padding: 18px;
+}
+.capacity meter {
+  width: 100%;
+  height: 16px;
+  accent-color: #6848da;
+}
+.quantity {
+  justify-content: space-between;
+  margin-top: 10px;
+  font-weight: 750;
+}
+.quantity button {
+  width: 42px;
+  font-size: 18px;
+}
+.matches {
+  background: linear-gradient(115deg, #161638, #433194);
+  border-radius: 18px;
+  color: white;
+  padding: 18px;
+  margin-bottom: 24px;
+}
+.matches span {
+  font-size: 12px;
+  color: #dcd8ff;
+  margin-right: auto;
+}
+.matches button {
+  color: #eeffb3;
+  background: #ffffff15;
+  font-size: 13px;
+}
+.matches button:hover {
+  background: #ffffff28;
+}
+.stadium {
+  background: radial-gradient(ellipse at 50% -15%, #36a883, #172643 70%);
+}
+.stadium .stage {
+  border-color: #acffb8;
+}
+.stadium .floor button:nth-child(10n + 1),
+.stadium .floor button:nth-child(10n) {
+  translate: 0 -6px;
+}
+article .poster {
+  perspective: 600px;
+}
+article .poster b {
+  transition: transform 0.6s;
+}
+article:hover .poster b {
+  transform: translateY(-50%) rotate(-3deg) translateZ(24px);
+}
+@media (max-width: 520px) {
+  .cameras,
+  .finder {
+    gap: 3px;
+    padding: 4px;
+  }
+  .cameras button,
+  .finder > * {
+    font-size: 11px;
+    padding: 8px 3px;
+  }
+}
+.trySearch {
+  font-size: 13px;
+  margin: -5px 0 18px;
+  color: #625d7a;
+}

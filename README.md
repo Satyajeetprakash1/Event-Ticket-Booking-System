@@ -8,7 +8,7 @@ Encore is a React single-page ticket desk for local events. Discover a show, sav
 
 ![Sign in](docs/login.png)
 
-The cinematic opening lasts about two seconds. Use **Skip intro** or the operating system’s reduced-motion preference to bypass it.
+The cinematic opening lasts about two seconds. The dashboard opens automatically. The operating system’s reduced-motion preference bypasses the animation.
 
 Select **Book**, select seats and choose **Continue to payment**. Pick UPI, credit or debit card, Pay later, Gift card or Wallet. **Confirm demo payment** rechecks the quoted unit price, currency and availability in the same transaction as the booking. Seats remain available to others until confirmation. The simulation stores the selected method and collects no financial credentials. Use **Change seats** to revise a selection.
 
@@ -16,7 +16,29 @@ Select **Book**, select seats and choose **Continue to payment**. Pick UPI, cred
 
 Countries come from upcoming events. The admin country list uses territory and currency data from Babel 2.19 (Unicode CLDR). Organizers set local face values. The five example currencies are INR, USD, GBP, JPY and AUD. Worldwide price filters compare numeric face values across currencies. Existing INR receipts retain their original amount and currency. Upgrading assigns country names to the original demo cities and defaults other legacy entries to India. Review custom events after upgrading, especially prices and locations. Back up encore.db before the first run.
 
+## Discovery and seating
+
+**For you** ranks upcoming events using a local TF-IDF model and cosine similarity. It learns a preference vector from saved events and confirmed purchases, weighting bookings twice as heavily as saves. It skips sold-out and previously selected shows. Recommendations appear after a save or a booking when the current results contain a match. The browser computes them locally without an external AI service.
+
+Search understands common group sizes and price phrases, such as “concerts in Kolkata under ₹1,500 for 3 people”. This is a rule-based parser with limited English vocabulary. Amounts without currency symbols use the numeric price of each result. **Find seats** ranks contiguous blocks of one to five in a row, respecting the central aisle, availability and the selected front, center or back preference. Manual booking allows more seats.
+
 ## Venue explorer
+
+**Explore 3D** opens a Three.js simulation on each card. Drag to orbit, pinch or scroll to zoom, and switch between Inside, Outside, Audience and Stage. The viewer renders schematic models using the organizer’s venue type and the event’s inventory. These are illustrative environments, not scanned replicas or live video. The separate Mapbox tab uses the actual coordinates provided for each event. If WebGL is unavailable, use Top view for numbered seats or Capacity for general admission.
+
+| Venue type | Example | Reservation |
+| --- | --- | --- |
+| Indoor hall | Academy of Fine Arts | Numbered chairs |
+| Stadium | Tokyo Dome | Numbered chairs in the current 80-seat section |
+| Open ground | Eco Park | General admission up to available capacity |
+
+The audience figures and stadium surround are scenery. The ticket selector and capacity counter are authoritative. In the 3D tour, tap a colored chair to toggle it, or select a group with Find seats. On open grounds choose a quantity. The server allocates internal inventory slots and the receipt shows the quantity. Organizers can choose the type when creating events. The first booking locks that layout to protect receipts. Older custom events default to indoor unless they match one of the original sample venue names.
+
+![Open ground](docs/open.png)
+![Stadium exterior](docs/outside.png)
+![Stadium interior](docs/stadium.png)
+![Separate passes for repeat bookings](docs/repeat.png)
+
 
 ![Selecting individual seats](docs/seating.png)
 
@@ -24,14 +46,14 @@ Select a country, choose **Book**, then use **Venue map** to see the venue with 
 
 Use **3D seats** to rotate the illustrated auditorium or **Top view** for a flat plan. Sample pins are approximate. The consistent ten-seat rows are a simulation, independent of actual venue floor plans. Inventory comes from Encore and refreshes every 2.5 seconds in the picker. Each performance has its own inventory. A seat is secured when the server confirms the booking. A conflict rejects the entire request. Cancelling a booking releases its seats together. Existing quantity-only bookings get assigned numbers on first startup. Back up an existing database before upgrading and rerun the seed command to add new examples.
 
-The booking API accepts `{"tickets":2,"seat_ids":[1,2]}` (A1 and A2) or assigns available seats for a quantity-only request. GET `/api/events/{id}/seats` returns capacity and occupied seat numbers. Search accepts country and city parameters. Each account has one random reference and QR across bookings. The booking ID and seat list identify a particular reservation. Gate validation and external ticket sales feeds are outside this demo. **Save ticket** bookmarks a pass on this browser under **Saved tickets**. The QR appears once above the list when it includes confirmed bookings.
+The booking API accepts `{"tickets":2,"seat_ids":[1,2]}` (A1 and A2) or assigns available seats for a quantity-only request. GET `/api/events/{id}/seats` returns capacity and occupied seat numbers. Search accepts country and city parameters. The database assigns one unique random reference per booking. All tickets purchased together share that reference and QR. Replaying the same idempotency key returns the original receipt. A fresh booking gets a fresh pass, even at the same event. The booking ID and seat list identify a particular reservation. Gate validation and external ticket sales feeds are outside this demo. **Save ticket** bookmarks a pass on this browser under **Saved tickets**. Only confirmed booking cards display their QR. On first launch the upgrade assigns individual references to old receipts. Retire any printed account-level codes and use the new passes in My bookings.
 
 ## Run locally
 
 Use Python 3.12, Node.js 24 with npm, and Git. SQLite comes with Python. If starting with the bundle, run the following in the directory containing it.
 
 ```sh
-git clone Encore-Cinema.bundle encore
+git clone Encore-Venues.bundle encore
 cd encore
 ```
 
@@ -85,6 +107,7 @@ Example event payload
   "code": "ART-30",
   "name": "Print Studio",
   "venue": "Gallery One, Kolkata",
+  "venue_type": "indoor",
   "category": "Workshop",
   "starts_at": "2030-09-12T18:30:00+05:30",
   "price": 299.50,
@@ -109,6 +132,7 @@ See the [test report](docs/test-report.txt). Tests create temporary on-disk data
 ```sh
 python -m coverage run --source=app,models,seating,markets -m unittest -v
 python -m coverage report -m
+node --test smart.test.js
 python -m pip install -r requirements-browser.txt
 python -m playwright install chromium
 python browser_test.py --screenshots

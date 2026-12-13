@@ -19,6 +19,7 @@ jobs:
       - run: python -m coverage run --source=app,models,seating,markets -m unittest -v
       - run: python -m coverage report --fail-under=95
       - run: npm ci
+      - run: node --test smart.test.js
       - run: npm run build
       - run: python -m playwright install --with-deps chromium
       - run: python browser_test.py

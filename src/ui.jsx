@@ -24,10 +24,14 @@ const methods = [
   ["Gift card", "Gift card", Gift],
   ["Wallet", "Wallet", Wallet],
 ];
-function Payment({ method, setMethod, back, selected, busy }) {
+function Payment({ ground, method, setMethod, back, selected, busy }) {
   return (
     <section className="checkout">
-      <p>Seats · {selected.map(label).join(", ")}</p>
+      <p>
+        {ground
+          ? "General admission · " + selected.length + " places"
+          : "Seats · " + selected.map(label).join(", ")}
+      </p>
       <p className="simulation">Demo checkout · No money will be charged.</p>
       {methods.map(([id, name, Icon]) => (
         <button
@@ -208,7 +212,7 @@ export function Action({ api, modal, close, save, error, busy }) {
     ref.current.showModal();
   }, []);
   const editing = ["Edit", "New event"].includes(action);
-  const buying = action === "Book";
+  const buying = action === "Book" || action === "Explore";
   const title = editing
     ? action
     : buying
@@ -257,13 +261,17 @@ export function Action({ api, modal, close, save, error, busy }) {
             pay(true);
             return;
           }
+          if (editing && e.id && data.venue_type === e.venue_type)
+            delete data.venue_type;
+          if (editing && e.id && data.country === e.country)
+            delete data.country;
           if (editing && data.country && e.id)
             data.price = Number(ev.target.elements.price.value);
           save(
             buying
               ? {
                   tickets,
-                  seat_ids: selected,
+                  ...(e.venue_type === "ground" ? {} : { seat_ids: selected }),
                   payment_method: method,
                   quoted_price: e.price,
                   quoted_currency: e.currency,
@@ -285,6 +293,18 @@ export function Action({ api, modal, close, save, error, busy }) {
                 {Object.keys(countries).map((c) => (
                   <option key={c}>{c}</option>
                 ))}
+              </select>
+            </label>
+            <label>
+              Venue type
+              <select
+                name="venue_type"
+                className="country-field"
+                defaultValue={e.venue_type || "indoor"}
+              >
+                <option value="indoor">Indoor hall</option>
+                <option value="stadium">Stadium</option>
+                <option value="ground">Open ground · General admission</option>
               </select>
             </label>
             {fields.map(([k, label, type = "text"]) => (
@@ -332,6 +352,7 @@ export function Action({ api, modal, close, save, error, busy }) {
               <>
                 {checkout ? (
                   <Payment
+                    ground={e.venue_type === "ground"}
                     method={method}
                     setMethod={setMethod}
                     back={() => pay(false)}
@@ -340,6 +361,7 @@ export function Action({ api, modal, close, save, error, busy }) {
                   />
                 ) : (
                   <Venue
+                    explore={action === "Explore"}
                     event={e}
                     selected={selected}
                     choose={choose}
